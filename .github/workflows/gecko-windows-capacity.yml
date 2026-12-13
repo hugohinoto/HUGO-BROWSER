@@ -1,0 +1,62 @@
+name: Gecko Windows build capacity check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "prototype/gecko-windows-build"
+    paths:
+      - ".github/workflows/gecko-windows-capacity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  capacity:
+    name: Reclaim unused Android tooling and verify disk
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Measure initial runner resources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+          Write-Host "RAM GiB: $([math]::Round($os.TotalVisibleMemorySize / 1MB, 2))"
+          Write-Host "CPU: $($cpu.Name) / cores=$($cpu.NumberOfCores) / logical=$($cpu.NumberOfLogicalProcessors)"
+          $d = Get-PSDrive C
+          Write-Host "Initial free GiB: $([math]::Round($d.Free / 1GB, 2))"
+
+      - name: Remove unrelated Android SDK installations
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # This is a disposable hosted runner. Android tooling is unrelated to
+          # building Firefox for Windows. Do not remove Visual Studio, LLVM,
+          # Windows SDKs, or .NET components.
+          $targets = @(
+            "C:\Android",
+            "C:\Program Files (x86)\Android"
+          )
+          foreach ($target in $targets) {
+            if (Test-Path -LiteralPath $target) {
+              Write-Host "Removing unrelated runner image component: $target"
+              Remove-Item -LiteralPath $target -Recurse -Force
+            } else {
+              Write-Host "Not present: $target"
+            }
+          }
+
+      - name: Verify Mozilla minimum disk prerequisite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $d = Get-PSDrive C
+          $freeGiB = [math]::Round($d.Free / 1GB, 2)
+          Write-Host "Free GiB after cleanup: $freeGiB"
+          "Free disk after cleanup: **$freeGiB GiB**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ($freeGiB -lt 40) {
+            throw "Less than Mozilla's documented 40 GiB free disk prerequisite; do not start Gecko build."
+          }
+          Write-Host "Disk prerequisite met. This workflow only validates capacity; it does not compile Gecko."
