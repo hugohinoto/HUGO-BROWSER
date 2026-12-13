@@ -1,0 +1,52 @@
+name: Gecko Windows runner storage audit
+
+on:
+  push:
+    branches:
+      - "prototype/gecko-windows-build"
+    paths:
+      - ".github/workflows/gecko-windows-storage-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Identify safe disk-recovery candidates
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Measure runner and inspect large directories
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Continue"
+          $drive = Get-PSDrive C
+          Write-Host "Initial free GiB: $([math]::Round($drive.Free / 1GB, 2))"
+          $roots = @(
+            "C:\Program Files",
+            "C:\Program Files (x86)",
+            "C:\hostedtoolcache",
+            "C:\ProgramData",
+            "C:\Users\runneradmin\AppData\Local",
+            "C:\a\_tool"
+          )
+          $results = foreach ($root in $roots) {
+            if (Test-Path -LiteralPath $root) {
+              Write-Host "Scanning: $root"
+              Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue | ForEach-Object {
+                $folder = $_.FullName
+                $bytes = (Get-ChildItem -LiteralPath $folder -File -Recurse -Force -ErrorAction SilentlyContinue |
+                  Measure-Object -Property Length -Sum).Sum
+                [pscustomobject]@{
+                  GiB = [math]::Round(([double]($bytes ?? 0)) / 1GB, 2)
+                  Path = $folder
+                }
+              }
+            }
+          }
+          $top = $results | Sort-Object GiB -Descending | Select-Object -First 40
+          $top | Format-Table -AutoSize | Out-String -Width 240 | Write-Host
+          "## Largest runner directories (inspection only)" | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          $top | Format-Table -AutoSize | Out-String -Width 240 | Out-File $env:GITHUB_STEP_SUMMARY -Append
+          Write-Host "Audit only: no files or directories were deleted."
