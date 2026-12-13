@@ -146,3 +146,5 @@ jobs:
           path: HUGO-BROWSER-Gecko-Windows-x64.zip
           if-no-files-found: error
           retention-days: 7
+
+# Trigger the first hosted Gecko build from this branch.
