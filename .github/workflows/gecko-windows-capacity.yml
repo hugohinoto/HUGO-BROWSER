@@ -32,11 +32,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          # GitHub-hosted runners are disposable VMs. These components are
-          # unrelated to a Windows Firefox/Gecko build. Never run this cleanup
-          # on a developer workstation.
+          # This runs only inside a disposable GitHub-hosted VM.
           # Preserve Visual Studio/MSVC, Windows SDKs, .NET, LLVM, Rust,
-          # Python, Git, and all MozillaBuild dependencies.
+          # Python, Git, and MozillaBuild dependencies.
+          # Service Fabric is intentionally excluded because its DLLs may
+          # be locked by runner services.
           $targets = @(
             "C:\Android",
             "C:\Program Files (x86)\Android",
@@ -44,18 +44,31 @@ jobs:
             "C:\Program Files\MongoDB",
             "C:\Program Files\PostgreSQL",
             "C:\Program Files\MySQL",
-            "C:\Program Files\Microsoft Service Fabric",
             "C:\Program Files\Unity Hub",
             "C:\Program Files\Microsoft SQL Server",
             "C:\Users\runneradmin\AppData\Local\AzureFunctionsTools"
           )
+          $failed = @()
           foreach ($target in $targets) {
-            if (Test-Path -LiteralPath $target) {
-              Write-Host "Removing unrelated disposable-runner component: $target"
-              Remove-Item -LiteralPath $target -Recurse -Force
-            } else {
+            if (-not (Test-Path -LiteralPath $target)) {
               Write-Host "Not present: $target"
+              continue
             }
+            Write-Host "Removing unrelated disposable-runner component: $target"
+            try {
+              Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction Stop
+              Write-Host "Removed: $target"
+            } catch {
+              # Some hosted-runner components have files locked by services.
+              # A single locked directory must not abort all remaining cleanup.
+              Write-Warning "Could not fully remove '$target': $($_.Exception.Message)"
+              $failed += $target
+            }
+          }
+          if ($failed.Count -gt 0) {
+            Write-Host "Cleanup completed with skipped/locked paths:"
+            $failed | ForEach-Object { Write-Host " - $_" }
+            "Some optional cleanup paths were locked and skipped: $($failed -join ', ')" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           }
 
       - name: Verify Mozilla minimum disk prerequisite
