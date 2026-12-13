@@ -2,6 +2,11 @@ name: Build HUGO BROWSER Gecko for Windows
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - "prototype/gecko-windows-build"
+    paths:
+      - ".github/workflows/gecko-windows-build.yml"
 
 permissions:
   contents: read
@@ -131,7 +136,7 @@ jobs:
           Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $zip -CompressionLevel Optimal
           $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash
           "Packaged executable: **verified**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-          "ZIP SHA-256: `$hash`" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "ZIP SHA-256: **$hash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Get-Item $zip | Format-List Name,Length,FullName
 
       - name: Upload Windows Gecko package
