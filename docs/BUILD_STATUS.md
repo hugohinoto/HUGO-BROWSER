@@ -6,7 +6,8 @@
 - [x] Product, architecture, AI search, and security scaffold committed.
 - [x] Dedicated `prototype/gecko-windows-build` branch created.
 - [x] Windows Gecko build instructions added.
-- [ ] Check Windows host free disk space (40 GB minimum per Mozilla guide).
+- [x] Add a GitHub Actions Windows runner preflight workflow (checks free disk, RAM/CPU, and Mozilla build guide reachability).
+- [ ] Review the preflight run and confirm whether the hosted runner has enough disk for Gecko.
 - [ ] Install/update MozillaBuild.
 - [ ] Bootstrap Firefox source.
 - [ ] Complete first Gecko build.
