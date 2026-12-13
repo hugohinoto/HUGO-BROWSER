@@ -13,9 +13,9 @@ permissions:
 
 jobs:
   capacity:
-    name: Reclaim unused Android tooling and verify disk
+    name: Reclaim unrelated runner tools and verify disk
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Measure initial runner resources
         shell: pwsh
@@ -28,20 +28,30 @@ jobs:
           $d = Get-PSDrive C
           Write-Host "Initial free GiB: $([math]::Round($d.Free / 1GB, 2))"
 
-      - name: Remove unrelated Android SDK installations
+      - name: Remove unrelated Android and database tooling
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          # This is a disposable hosted runner. Android tooling is unrelated to
-          # building Firefox for Windows. Do not remove Visual Studio, LLVM,
-          # Windows SDKs, or .NET components.
+          # GitHub-hosted runners are disposable VMs. These components are
+          # unrelated to a Windows Firefox/Gecko build. Never run this cleanup
+          # on a developer workstation.
+          # Preserve Visual Studio/MSVC, Windows SDKs, .NET, LLVM, Rust,
+          # Python, Git, and all MozillaBuild dependencies.
           $targets = @(
             "C:\Android",
-            "C:\Program Files (x86)\Android"
+            "C:\Program Files (x86)\Android",
+            "C:\Program Files\Azure Cosmos DB Emulator",
+            "C:\Program Files\MongoDB",
+            "C:\Program Files\PostgreSQL",
+            "C:\Program Files\MySQL",
+            "C:\Program Files\Microsoft Service Fabric",
+            "C:\Program Files\Unity Hub",
+            "C:\Program Files\Microsoft SQL Server",
+            "C:\Users\runneradmin\AppData\Local\AzureFunctionsTools"
           )
           foreach ($target in $targets) {
             if (Test-Path -LiteralPath $target) {
-              Write-Host "Removing unrelated runner image component: $target"
+              Write-Host "Removing unrelated disposable-runner component: $target"
               Remove-Item -LiteralPath $target -Recurse -Force
             } else {
               Write-Host "Not present: $target"
