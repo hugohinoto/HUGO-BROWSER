@@ -2,7 +2,7 @@
 # Official Mozilla Firefox ESR source release, verified 2026-12-15.
 # GitHub Actions reads this manifest and verifies the checked-out commit.
 repository=https://github.com/mozilla-firefox/firefox
-release=Firefox ESR 140.17.0
-tag=FIREFOX_140_17_0esr_RELEASE
-commit=6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea
+release=Firefox ESR 153.9.0
+tag=FIREFOX_153_9_0esr_RELEASE
+commit=ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1
 bootstrap_path=python/mozboot/bin/bootstrap.py
