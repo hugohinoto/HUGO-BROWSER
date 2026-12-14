@@ -119,23 +119,31 @@ jobs:
           & "C:\mozilla-build\start-shell.bat" -no-start -defterm -c "bash /c/mozilla-source/build.sh"
           if ($LASTEXITCODE -ne 0) { throw "Gecko build/package failed with exit code $LASTEXITCODE" }
 
-      - name: Verify packaged Firefox executable and create ZIP
+      - name: Verify Mozilla package and prepare artifact
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $exe = Get-ChildItem -Path "C:\mozilla-source\firefox\obj-*" -Filter "firefox.exe" -File -Recurse -ErrorAction SilentlyContinue |
-            Where-Object { $_.FullName -match "\\dist\\bin\\firefox\.exe$" } |
+          $dist = Get-ChildItem -Path "C:\mozilla-source\firefox\obj-*" -Directory |
+            ForEach-Object { Join-Path $_.FullName "dist" } |
+            Where-Object { Test-Path $_ } |
             Select-Object -First 1
-          if (-not $exe) { throw "Build completed but dist/bin/firefox.exe was not found." }
-          $dist = Split-Path -Parent (Split-Path -Parent $exe.FullName)
-          $packageDir = Join-Path $dist "firefox"
-          if (-not (Test-Path (Join-Path $packageDir "firefox.exe"))) {
-            throw "mach package did not produce the expected dist/firefox package."
-          }
+          if (-not $dist) { throw "Firefox dist directory was not found." }
+          $package = Get-ChildItem -Path $dist -Filter "firefox-*.win64.zip" -File |
+            Where-Object { $_.Name -notmatch "xpt_artifacts" } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1
+          if (-not $package) { throw "mach package did not produce the expected firefox-*.win64.zip." }
+          $inspect = Join-Path $env:RUNNER_TEMP "firefox-package-check"
+          New-Item -ItemType Directory -Force -Path $inspect | Out-Null
+          Expand-Archive -LiteralPath $package.FullName -DestinationPath $inspect -Force
+          $exe = Get-ChildItem -Path $inspect -Filter "firefox.exe" -File -Recurse |
+            Select-Object -First 1
+          if (-not $exe) { throw "Firefox package ZIP does not contain firefox.exe." }
           $zip = Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Gecko-Windows-x64.zip"
-          Compress-Archive -Path (Join-Path $packageDir "*") -DestinationPath $zip -CompressionLevel Optimal
+          Copy-Item -LiteralPath $package.FullName -Destination $zip -Force
           $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash
-          "Packaged executable: **verified**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Mozilla package: **verified**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Firefox executable inside package: **$($exe.FullName)**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "ZIP SHA-256: **$hash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Get-Item $zip | Format-List Name,Length,FullName
 
