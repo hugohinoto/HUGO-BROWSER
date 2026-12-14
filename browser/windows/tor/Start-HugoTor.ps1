@@ -33,7 +33,7 @@ CookieAuthentication 1
 DataDirectory "$($data.Replace('\','/'))"
 PidFile "$($pidFile.Replace('\','/'))"
 SafeLogging 1
-Log notice file "$($log.Replace('\','/'))"
+Log notice stdout
 "@ | Set-Content -LiteralPath $torrc -Encoding ascii
 $argsLine = '-f "' + $torrc + '"'
 $verify = Start-Process -FilePath $tor.FullName -ArgumentList ($argsLine + " --verify-config") -WorkingDirectory $tor.DirectoryName -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
