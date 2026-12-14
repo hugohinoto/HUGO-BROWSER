@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$TorRoot=(Join-Path $PSScriptRoot "runtime"),[string]$StateRoot=(Join-Path $env:LOCALAPPDATA "HUGO-BROWSER\Tor"),[int]$SocksPort=9150,[int]$ControlPort=9151,[int]$ListenerTimeoutSeconds=30)
+param([string]$TorRoot=($PSScriptRoot),[string]$StateRoot=(Join-Path $env:LOCALAPPDATA "HUGO-BROWSER\Tor"),[int]$SocksPort=9150,[int]$ControlPort=9151,[int]$ListenerTimeoutSeconds=30)
 $ErrorActionPreference="Stop"
 Set-StrictMode -Version Latest
 function Test-FreePort([int]$Port){$l=[Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback,$Port);try{$l.Start();return $true}catch{return $false}finally{$l.Stop()}}
