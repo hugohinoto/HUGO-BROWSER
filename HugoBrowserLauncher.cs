@@ -40,6 +40,7 @@ internal static class HugoBrowserLauncher
         public IntPtr pwszURLReference;
         public uint dwProvFlags;
         public uint dwUIContext;
+        public IntPtr pSignatureSettings;
     }
 
     [DllImport("wintrust.dll", ExactSpelling = true, PreserveSig = true)]
@@ -129,10 +130,12 @@ internal static class HugoBrowserLauncher
             if (status != 0)
                 throw new InvalidOperationException("Firefox の Authenticode 署名を検証できませんでした。WinVerifyTrust status=0x" + status.ToString("X8"));
 
-            X509Certificate2 certificate = new X509Certificate2(
-                X509Certificate.CreateFromSignedFile(filePath));
-            if (certificate.Subject.IndexOf("CN=Mozilla Corporation", StringComparison.OrdinalIgnoreCase) < 0)
-                throw new InvalidOperationException("Firefox の署名者が Mozilla Corporation ではありません: " + certificate.Subject);
+            using (X509Certificate2 certificate = new X509Certificate2(
+                X509Certificate.CreateFromSignedFile(filePath)))
+            {
+                if (certificate.Subject.IndexOf("CN=Mozilla Corporation", StringComparison.OrdinalIgnoreCase) < 0)
+                    throw new InvalidOperationException("Firefox の署名者が Mozilla Corporation ではありません: " + certificate.Subject);
+            }
         }
         finally
         {
