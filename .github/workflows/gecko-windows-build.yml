@@ -182,7 +182,7 @@ jobs:
           & "C:\mozilla-build\start-shell.bat" -no-start -defterm -c "bash /c/mozilla-source/build.sh"
           if ($LASTEXITCODE -ne 0) { throw "Gecko build/package failed with exit code $LASTEXITCODE" }
 
-      - name: Verify Mozilla package and prepare artifact
+      - name: Verify locally built Gecko package (development only)
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -213,10 +213,60 @@ jobs:
       - name: Upload Windows Gecko package
         uses: actions/upload-artifact@v4
         with:
-          name: HUGO-BROWSER-Gecko-Windows-x64
+          name: HUGO-BROWSER-Gecko-Unsigned-DevOnly
           path: HUGO-BROWSER-Gecko-Windows-x64.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Download and verify official Mozilla Firefox ESR runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = "153.9.0esr"
+          $base = "https://releases.mozilla.org/pub/firefox/releases/$version"
+          $relativePath = "win64/en-US/Firefox Setup $version.msi"
+          $msi = Join-Path $env:RUNNER_TEMP "Firefox-ESR-$version-x64.msi"
+          $sums = Join-Path $env:RUNNER_TEMP "Mozilla-SHA256SUMS"
+          Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile $sums
+          $line = Get-Content -LiteralPath $sums | Where-Object { $_ -match ("^([0-9a-f]{64})\s+" + [regex]::Escape($relativePath) + "$") } | Select-Object -First 1
+          if (-not $line) { throw "Mozilla SHA256SUMS does not contain the pinned MSI path: $relativePath" }
+          $expectedHash = ($line -split "\s+")[0].ToUpperInvariant()
+          Invoke-WebRequest -Uri "$base/$relativePath" -OutFile $msi
+          $actualHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $msi).Hash
+          if ($actualHash -ne $expectedHash) {
+            throw "Mozilla Firefox MSI SHA-256 mismatch. Expected $expectedHash, got $actualHash"
+          }
+
+          $msiSignature = Get-AuthenticodeSignature -FilePath $msi
+          if ($msiSignature.Status -ne "Valid" -or $msiSignature.SignerCertificate.Subject -notmatch "CN=Mozilla Corporation") {
+            throw "Mozilla Firefox MSI Authenticode verification failed: status=$($msiSignature.Status); signer=$($msiSignature.SignerCertificate.Subject)"
+          }
+
+          $extractDir = Join-Path $env:RUNNER_TEMP "Mozilla-Firefox-ESR-$version"
+          if (Test-Path -LiteralPath $extractDir) { Remove-Item -LiteralPath $extractDir -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+          & "$env:WINDIR\System32\msiexec.exe" /i $msi "EXTRACT_DIR=$extractDir" /quiet /norestart
+          if ($LASTEXITCODE -ne 0) { throw "Mozilla MSI extraction failed with exit code $LASTEXITCODE" }
+
+          $firefoxExe = Get-ChildItem -LiteralPath $extractDir -Filter "firefox.exe" -File -Recurse | Select-Object -First 1
+          if (-not $firefoxExe) { throw "Extracted Mozilla package does not contain firefox.exe." }
+          $executables = Get-ChildItem -LiteralPath $extractDir -Filter "*.exe" -File -Recurse
+          if (-not $executables) { throw "No executable files were extracted from the official Mozilla package." }
+          foreach ($exe in $executables) {
+            $signature = Get-AuthenticodeSignature -FilePath $exe.FullName
+            if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch "CN=Mozilla Corporation") {
+              throw "Mozilla executable signature verification failed: $($exe.FullName); status=$($signature.Status); signer=$($signature.SignerCertificate.Subject)"
+            }
+          }
+          $productVersion = $firefoxExe.VersionInfo.ProductVersion
+          if ($productVersion -notmatch "^153\.9") { throw "Unexpected Firefox product version: $productVersion" }
+
+          "Official Firefox ESR: **$version**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Mozilla MSI SHA-256: **$actualHash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Mozilla MSI signature: **Valid (Mozilla Corporation)**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Extracted Firefox executables: **$($executables.Count), all Authenticode-valid Mozilla Corporation signatures**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Firefox product version: **$productVersion**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "OFFICIAL_FIREFOX_DIR=$extractDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Download verified Tor runtime artifact
         uses: actions/download-artifact@v4
@@ -235,7 +285,16 @@ jobs:
           $torDir = Join-Path $packageRoot "Tor"
           New-Item -ItemType Directory -Force -Path $browserDir, $torDir | Out-Null
 
-          Expand-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Gecko-Windows-x64.zip") -DestinationPath $browserDir -Force
+          if (-not $env:OFFICIAL_FIREFOX_DIR -or -not (Test-Path -LiteralPath $env:OFFICIAL_FIREFOX_DIR)) {
+            throw "Verified official Mozilla Firefox runtime is missing; refusing to assemble Portable."
+          }
+          Copy-Item -Path (Join-Path $env:OFFICIAL_FIREFOX_DIR "*") -Destination $browserDir -Recurse -Force
+          $firefoxExe = Get-ChildItem -LiteralPath $browserDir -Filter "firefox.exe" -File -Recurse | Select-Object -First 1
+          if (-not $firefoxExe) { throw "Packaged browser is missing firefox.exe." }
+          $finalSignature = Get-AuthenticodeSignature -FilePath $firefoxExe.FullName
+          if ($finalSignature.Status -ne "Valid" -or $finalSignature.SignerCertificate.Subject -notmatch "CN=Mozilla Corporation") {
+            throw "Packaged firefox.exe failed final Mozilla Authenticode verification; refusing to assemble Portable."
+          }
           $torArtifact = Join-Path $env:RUNNER_TEMP "hugo-tor-artifact"
           if (-not (Test-Path -LiteralPath $torArtifact)) { throw "Downloaded Tor runtime directory was not found." }
           $torFiles = Get-ChildItem -LiteralPath $torArtifact -Force
@@ -262,9 +321,7 @@ jobs:
           Copy-Item -Path (Join-Path $torScripts "*.ps1") -Destination $scriptDest -Force
           Copy-Item -LiteralPath (Join-Path $torScripts "README.md") -Destination $scriptDest -Force
 
-          $firefoxExe = Get-ChildItem -LiteralPath $browserDir -Filter "firefox.exe" -File -Recurse | Select-Object -First 1
           $torExe = Get-ChildItem -LiteralPath $torDir -Filter "tor.exe" -File -Recurse | Select-Object -First 1
-          if (-not $firefoxExe) { throw "Packaged browser is missing firefox.exe." }
           if (-not $torExe) { throw "Packaged Tor runtime is missing tor.exe." }
 
           @"
@@ -285,7 +342,8 @@ jobs:
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $out -CompressionLevel Optimal -Force
           $hash = (Get-FileHash -Algorithm SHA256 -Path $out).Hash
           "Portable package ZIP SHA-256: **$hash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-          "Firefox EXE: **included**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Firefox EXE: **included; Mozilla Authenticode signature re-verified after copy**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "HUGO launcher EXE: **locally compiled and unsigned; do not treat as Authenticode-verified**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "Tor EXE: **included**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Get-Item $out | Format-List Name,Length,FullName
 
