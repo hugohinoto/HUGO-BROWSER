@@ -48,7 +48,7 @@ while ((Get-Date) -lt $deadline -and -not $verified) {
             $lastError = "The Tor check endpoint returned an unreadable response: $($_.Exception.Message)"
         }
     } else {
-        $lastError = "curl.exe exited with code $curlExitCode. $($response -join \" \")"
+        $lastError = "curl.exe exited with code $curlExitCode. $($response -join ' ')"
     }
 
     if (-not $verified -and (Get-Date) -lt $deadline) {
