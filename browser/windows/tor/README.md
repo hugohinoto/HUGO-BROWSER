@@ -1,11 +1,11 @@
 # HUGO BROWSER — managed Tor runtime prototype
 
-Place the extracted, signature-verified Tor Expert Bundle under this folder as the subfolder runtime/. It must contain tor.exe and all upstream companion files and notices.
+Extract the HUGO-BROWSER-Tor-Windows-x64 artifact into one folder. The PowerShell scripts and the Tor Expert Bundle files (including tor.exe and upstream notices) should sit together in that folder.
 
-Run from PowerShell:
-- .\Start-HugoTor.ps1
-- .\Test-HugoTor.ps1
-- .\Stop-HugoTor.ps1
+Run a Tor-routed Firefox session from PowerShell:
+- .\Launch-HugoTorFirefox.ps1 -FirefoxExe 'C:\path\to\firefox.exe'
+
+For manual daemon control, use .\Start-HugoTor.ps1, .\Test-HugoTor.ps1, and .\Stop-HugoTor.ps1.
 
 The launcher creates a per-user state directory under %LOCALAPPDATA%\HUGO-BROWSER\Tor, binds SOCKS and ControlPort to IPv4 loopback only, enables cookie authentication, and waits for both loopback listeners to open. The separate route test then sends an HTTPS request using SOCKS5 remote-DNS mode to check.torproject.org and requires IsTor=true. If that test fails, stop the process and keep the browser proxy disabled.
 
