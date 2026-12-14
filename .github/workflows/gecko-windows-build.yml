@@ -103,8 +103,28 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           cd /c/mozilla-source
-          curl -L --fail --retry 3 -o bootstrap.py https://raw.githubusercontent.com/mozilla-firefox/firefox/main/python/mozboot/bin/bootstrap.py
-          python3 bootstrap.py --application-choice browser_artifact_mode --no-interactive --no-system-changes
+          curl -L --fail --retry 5 --retry-all-errors --retry-delay 5 -o bootstrap.py https://raw.githubusercontent.com/mozilla-firefox/firefox/main/python/mozboot/bin/bootstrap.py
+
+          # Large Firefox clones can be interrupted on hosted runners. Prefer HTTP/1.1
+          # and retry the complete bootstrap after removing an incomplete checkout.
+          git config --global http.version HTTP/1.1
+          git config --global http.lowSpeedLimit 1000
+          git config --global http.lowSpeedTime 600
+
+          for attempt in 1 2 3; do
+            echo "Firefox bootstrap attempt $attempt/3"
+            rm -rf /c/mozilla-source/firefox
+            if python3 bootstrap.py --application-choice browser_artifact_mode --no-interactive --no-system-changes; then
+              exit 0
+            fi
+            status=$?
+            echo "Bootstrap attempt $attempt failed (exit $status)."
+            if [ "$attempt" -lt 3 ]; then
+              sleep 20
+            fi
+          done
+          echo "Firefox bootstrap failed after 3 attempts."
+          exit 1
           '@ | Set-Content -Path "C:\mozilla-source\bootstrap.sh" -Encoding ascii
           & "C:\mozilla-build\start-shell.bat" -no-start -defterm -c "bash /c/mozilla-source/bootstrap.sh"
           if ($LASTEXITCODE -ne 0) { throw "Firefox bootstrap failed with exit code $LASTEXITCODE" }
