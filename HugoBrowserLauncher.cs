@@ -19,7 +19,7 @@ internal static class HugoBrowserLauncher
 
         var psi = new ProcessStartInfo();
         psi.FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "WindowsPowerShell\\v1.0\\powershell.exe");
-        psi.Arguments = "-NoLogo -NoProfile -ExecutionPolicy Bypass -File \"" + script.Replace("\"", "\\\"") + "\"";
+        psi.Arguments = "-NoLogo -NoProfile -File \"" + script.Replace("\"", "\\\"") + "\"";
         psi.WorkingDirectory = root;
         psi.UseShellExecute = false;
         psi.CreateNoWindow = false;
