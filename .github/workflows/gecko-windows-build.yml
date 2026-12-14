@@ -333,6 +333,15 @@ jobs:
           This package does not claim anonymity or comprehensive leak prevention.
           "@ | Set-Content -LiteralPath (Join-Path $packageRoot "README-FIRST.txt") -Encoding utf8
 
+          if (Test-Path -LiteralPath (Join-Path $packageRoot "Tor")) {
+            throw "Portable package unexpectedly contains a Tor runtime directory."
+          }
+          $torPayload = Get-ChildItem -LiteralPath $packageRoot -Filter "tor.exe" -File -Recurse
+          $legacyLaunchers = Get-ChildItem -LiteralPath $packageRoot -Filter "Launch-HugoTorFirefox.ps1" -File -Recurse
+          if ($torPayload -or $legacyLaunchers) {
+            throw "Portable package contains a deprecated Tor/SOCKS prototype payload."
+          }
+
           $out = Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Windows-x64-Portable.zip"
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $out -CompressionLevel Optimal -Force
           $hash = (Get-FileHash -Algorithm SHA256 -Path $out).Hash
