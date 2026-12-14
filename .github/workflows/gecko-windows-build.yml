@@ -5,11 +5,16 @@ on:
   push:
     branches:
       - "prototype/gecko-windows-build"
+      - "feature/tor-integration"
     paths:
       - ".github/workflows/gecko-windows-build.yml"
+      - "Start-HugoBrowser.ps1"
+      - "Start-HUGO-BROWSER.cmd"
+      - "browser/windows/tor/**"
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: hugo-browser-gecko-windows-build
@@ -152,6 +157,72 @@ jobs:
         with:
           name: HUGO-BROWSER-Gecko-Windows-x64
           path: HUGO-BROWSER-Gecko-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Download verified Tor runtime artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: HUGO-BROWSER-Tor-Windows-x64
+          path: ${{ runner.temp }}\\hugo-tor-artifact
+          run-id: 49220463979
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Assemble portable HUGO BROWSER package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $packageRoot = Join-Path $env:RUNNER_TEMP "HUGO-BROWSER-Windows-x64"
+          $browserDir = Join-Path $packageRoot "Browser"
+          $torDir = Join-Path $packageRoot "Tor"
+          New-Item -ItemType Directory -Force -Path $browserDir, $torDir | Out-Null
+
+          Expand-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Gecko-Windows-x64.zip") -DestinationPath $browserDir -Force
+          $torArtifact = Join-Path $env:RUNNER_TEMP "hugo-tor-artifact"
+          $torZip = Get-ChildItem -LiteralPath $torArtifact -Filter "*.zip" -File -Recurse | Select-Object -First 1
+          if (-not $torZip) { throw "Downloaded Tor runtime artifact ZIP was not found." }
+          Expand-Archive -LiteralPath $torZip.FullName -DestinationPath $torDir -Force
+
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HUGO-BROWSER.cmd") -Destination $packageRoot
+          Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HugoBrowser.ps1") -Destination $packageRoot
+          $torScripts = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor"
+          $scriptDest = Join-Path $packageRoot "browser/windows/tor"
+          New-Item -ItemType Directory -Force -Path $scriptDest | Out-Null
+          Copy-Item -Path (Join-Path $torScripts "*.ps1") -Destination $scriptDest -Force
+          Copy-Item -LiteralPath (Join-Path $torScripts "README.md") -Destination $scriptDest -Force
+
+          $firefoxExe = Get-ChildItem -LiteralPath $browserDir -Filter "firefox.exe" -File -Recurse | Select-Object -First 1
+          $torExe = Get-ChildItem -LiteralPath $torDir -Filter "tor.exe" -File -Recurse | Select-Object -First 1
+          if (-not $firefoxExe) { throw "Packaged browser is missing firefox.exe." }
+          if (-not $torExe) { throw "Packaged Tor runtime is missing tor.exe." }
+
+          @"
+          HUGO BROWSER — Windows x64 experimental package
+
+          Start with Start-HUGO-BROWSER.cmd.
+
+          Browser executable: $($firefoxExe.FullName.Replace($packageRoot, '.'))
+          Tor executable: $($torExe.FullName.Replace($packageRoot, '.'))
+
+          This package contains a Mozilla Firefox/Gecko build with an experimental
+          Tor-routed launcher. It is not Tor Browser and does not yet include an
+          OS firewall kill switch or comprehensive Gecko traffic leak protection.
+          Do not treat it as an anonymity guarantee.
+          "@ | Set-Content -LiteralPath (Join-Path $packageRoot "README-FIRST.txt") -Encoding utf8
+
+          $out = Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Windows-x64-Portable.zip"
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $out -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash -Algorithm SHA256 -Path $out).Hash
+          "Portable package ZIP SHA-256: **$hash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Firefox EXE: **included**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Tor EXE: **included**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          Get-Item $out | Format-List Name,Length,FullName
+
+      - name: Upload portable HUGO BROWSER package
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUGO-BROWSER-Windows-x64-Portable
+          path: HUGO-BROWSER-Windows-x64-Portable.zip
           if-no-files-found: error
           retention-days: 7
 
