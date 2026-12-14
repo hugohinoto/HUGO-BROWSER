@@ -205,7 +205,7 @@ jobs:
           $zip = Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Gecko-Windows-x64.zip"
           Copy-Item -LiteralPath $package.FullName -Destination $zip -Force
           $hash = (Get-FileHash -Algorithm SHA256 -Path $zip).Hash
-          "Mozilla package: **verified**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Local source build package: **generated for development only; no Authenticode signature is asserted**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "Firefox executable inside package: **$($exe.FullName)**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "ZIP SHA-256: **$hash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Get-Item $zip | Format-List Name,Length,FullName
@@ -326,6 +326,12 @@ jobs:
 
           @"
           HUGO BROWSER — Windows x64 experimental package
+
+          Firefox runtime: Mozilla Firefox ESR 153.9.0, verified against Mozilla's
+          published SHA-256 manifest and Authenticode signatures.
+
+          HUGO-BROWSER.exe is a locally compiled, unsigned launcher. The ZIP itself
+          is not Authenticode-signed. Do not treat either as publisher-verified.
 
           Start with HUGO-BROWSER.exe (double-click). No manual PowerShell step is needed.
 
