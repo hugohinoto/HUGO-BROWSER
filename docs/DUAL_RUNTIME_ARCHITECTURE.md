@@ -9,7 +9,7 @@ HUGO BROWSER has two separate browser modes with separate runtimes and security 
 1. **Standard Gecko mode** — Mozilla Firefox ESR, with HUGO-owned UI and only reviewed Gecko-supported privacy settings.
 2. **Tor mode** — the official Tor Browser for Windows, launched as its own application/runtime. It is not stock Firefox pointed at a SOCKS proxy, and it is not a custom Firefox profile.
 
-Work is confined to `feature/gecko-shields-privacy`. Do not commit, merge, cherry-pick, or push any change to `main) without a separate explicit approval.
+Work is confined to `feature/gecko-shields-privacy`. Do not commit, merge, cherry-pick, or push any change to `main` without separate explicit approval.
 
 ## Security boundary
 
