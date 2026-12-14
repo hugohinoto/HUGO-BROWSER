@@ -2,7 +2,7 @@
 
 ## Goal
 
-Integrate the official Tor Expert Bundle as a separately verified runtime component for the Windows x64 HUGO BROWSER prototype. This stage validates provenance and runtime compatibility; it does **not** yet claim Tor Browser-equivalent anonymity or route Gecko traffic through Tor.
+Integrate the official Tor Expert Bundle as a separately verified runtime component for the Windows x64 HUGO BROWSER prototype. This stage verifies Tor provenance, starts the Tor daemon, and proves an HTTPS request can traverse its SOCKS5h proxy. The wrapper can launch Firefox with a dedicated Tor proxy profile, but it does **not** yet provide Tor Browser-equivalent anonymity or an OS-level kill switch.
 
 ## Source and pin
 
@@ -18,7 +18,9 @@ The CI job imports the public key from Tor Project's OpenPGP key service, checks
 ## Runtime boundary
 
 - Tor is a child process owned by a future native network controller, not by page JavaScript.
-- The controller must bind Tor's SOCKS listener to loopback only (127.0.0.1), use a per-profile data directory, choose an available local port, and authenticate/control the process through a protected local control channel.
+- The Windows prototype now manages Tor as a child process, binds SOCKS and ControlPort to loopback only, uses a dedicated per-user Tor data directory, and enables cookie authentication on ControlPort.
+- `Launch-HugoTorFirefox.ps1` creates a disposable Firefox profile with SOCKS5 remote DNS, disables WebRTC and speculative DNS/preconnect, and launches the supplied Firefox executable with that profile.
+- Before Firefox starts, `Test-HugoTor.ps1` checks a real HTTPS request through SOCKS5h and requires `check.torproject.org` to report `IsTor=true`.
 - Never expose SOCKS or ControlPort on LAN/public interfaces.
 - Never silently fall back from Tor to direct networking. If Tor is selected and unavailable, fail closed and show a clear connection error.
 - DNS resolution for Tor-routed requests must occur through Tor; do not resolve target hostnames locally.
@@ -28,12 +30,11 @@ The CI job imports the public key from Tor Project's OpenPGP key service, checks
 
 ## Next integration steps
 
-1. Embed the verified runtime in the Windows application package.
-2. Implement native process lifecycle, health checks, graceful shutdown, and crash cleanup.
-3. Force every browser network request in Tor mode through the Tor proxy; prevent proxy bypass, DNS leaks, and direct fallback.
-4. Build a Tor-specific profile using reviewed Tor Browser hardening work rather than copying settings blindly.
-5. Test bootstrap, SOCKS reachability, DNS behavior, WebRTC behavior, process termination, and fail-closed behavior.
-6. Only after those tests pass, expose a user-facing Tor-connected state.
+1. Integrate the packaged runtime and launcher into the actual HUGO BROWSER application UI.
+2. Enforce the proxy for every Gecko request class and add an OS-level network kill switch so no direct fallback is possible.
+3. Review Tor Browser hardening patches and fingerprinting behavior; the current Firefox preference profile is only a prototype.
+4. Test browser-internal traffic, WebRTC, IPv4/IPv6, DNS, crash recovery, process termination, and direct-connection blocking.
+5. Only after these tests pass, expose a user-facing Tor-protected state.
 
 ## Scope and licensing
 
