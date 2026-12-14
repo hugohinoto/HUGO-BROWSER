@@ -11,4 +11,4 @@ The launcher creates a per-user state directory under %LOCALAPPDATA%\HUGO-BROWSE
 
 SOCKS endpoint: 127.0.0.1:9150. A future browser integration must use SOCKS5 remote DNS semantics (socks5h) and must prevent all direct network fallback.
 
-SECURITY LIMITATION: this prototype manages the Tor daemon only. It does not yet configure Gecko, isolate browser profiles, block every direct connection, enforce an OS firewall kill switch, or implement Tor Browser fingerprinting defenses. Do not show a Tor-protected browser state until end-to-end proxy enforcement and leak tests pass. Never expose SOCKS or ControlPort beyond loopback.
+SECURITY LIMITATION: the wrapper configures a disposable Firefox profile to use Tor SOCKS5h and verifies the Tor exit path before launch. It does not guarantee that every Gecko internal/background request is proxied, does not enforce an OS firewall kill switch, and does not implement all Tor Browser fingerprinting defenses. Treat this as an experimental Tor-routed Firefox session, not a Tor Browser-equivalent anonymity product. Never expose SOCKS or ControlPort beyond loopback.
