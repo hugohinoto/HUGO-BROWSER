@@ -14,6 +14,7 @@ $data=Join-Path $StateRoot data
 New-Item -ItemType Directory -Force -Path $data|Out-Null
 $torrc=Join-Path $StateRoot torrc
 $pidFile=Join-Path $StateRoot tor.pid
+$torPidFile=Join-Path $StateRoot tor-process.pid
 $stdout=Join-Path $StateRoot tor.stdout.log
 $stderr=Join-Path $StateRoot tor.stderr.log
 @"
