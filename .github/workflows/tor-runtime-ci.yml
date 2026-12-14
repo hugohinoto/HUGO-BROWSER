@@ -7,6 +7,7 @@ on:
       - "feature/tor-integration"
     paths:
       - ".github/workflows/tor-runtime-ci.yml"
+      - "browser/windows/tor/**"
 
 permissions:
   contents: read
