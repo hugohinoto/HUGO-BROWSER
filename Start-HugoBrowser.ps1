@@ -53,6 +53,3 @@ Write-Host "will be stopped when the browser session closes." -ForegroundColor G
 Write-Host ""
 
 & $torLauncher -FirefoxExe $FirefoxExe -TorRoot $TorRoot
-if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) {
-    throw "HUGO BROWSER Tor session exited with code $LASTEXITCODE"
-}
