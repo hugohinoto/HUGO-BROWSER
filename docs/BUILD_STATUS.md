@@ -27,10 +27,26 @@ Official build guide: https://source.firefox.dev/docs/setup/windows_build.html
 - [x] Create isolated `feature/gecko-shields-privacy` branch from the Tor integration work.
 - [x] Add the Gecko privacy architecture proposal.
 - [x] Audit current repository state and document Phase 0 findings in `docs/PHASE0_AUDIT.md`.
-- [x] Pin Firefox ESR 140.17.0 source revision: `6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea` (`FIREFOX_140_17_0esr_RELEASE`), recorded in `browser/windows/gecko-source.lock`.
+- [x] Pin Firefox ESR 153.9.0 source revision: `ddb95fa1bb32e33d7ed8c6b615d83b0fb18eadd1` (`FIREFOX_153_9_0esr_RELEASE`), recorded in `browser/windows/gecko-source.lock`. ESR 140 is end-of-support.
 - [ ] Complete a successful build from the pinned source and archive provenance/artifact hashes.
 - [ ] Validate proposed privacy preferences against the pinned Gecko revision.
 - [ ] Establish and execute the standard/private/Tor privacy regression matrix.
 - [ ] Implement Gecko-native ETP/HTTPS-Only controls only after the baseline is recorded.
 
 The audit changed documentation only. No browser runtime, Tor launcher, Defender/AMSI settings, or `main` branch files were changed. Documentation-only commits do not produce a browser build or prove runtime behavior.
+
+
+## Signed Firefox runtime gate — 2026-12-15
+
+- [x] Update the Gecko source pin to supported Firefox ESR 153.9.0.
+- [x] Keep the locally compiled Gecko package separate as `HUGO-BROWSER-Gecko-Unsigned-DevOnly`.
+- [x] Download the official Mozilla ESR 153.9.0 x64 MSI for Portable assembly.
+- [x] Verify the MSI against Mozilla's published SHA-256 manifest.
+- [x] Require a valid Mozilla Corporation Authenticode signature on the MSI and every extracted Firefox executable.
+- [x] Re-check the packaged `firefox.exe` signature after copying it into Portable.
+- [x] Fail the job before Portable artifact upload if any signature/hash/version check fails.
+- [ ] Run the updated GitHub Actions workflow and inspect the complete logs before using any artifact.
+- [ ] Confirm F-Secure DeepGuard behavior on a separately verified test package; do not bypass or allow the earlier blocked binary.
+- [ ] Obtain and configure a trusted code-signing certificate before claiming the HUGO launcher or complete HUGO BROWSER package is signed.
+
+The Mozilla signature check covers the Firefox runtime only. The HUGO launcher is still locally compiled and unsigned; Tor runtime provenance/signature checks are separate. The Portable ZIP itself is not Authenticode-signed.
