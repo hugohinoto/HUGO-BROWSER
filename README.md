@@ -45,6 +45,10 @@ You can also specify paths explicitly:
 - Fingerprinting resistance, browser-internal traffic, DNS, IPv6, WebRTC, crash recovery, and leak behavior still require dedicated validation.
 - Do not use this prototype as a guarantee of anonymity or for high-risk activity.
 
+## Phase 0 audit
+
+The current repository/source findings and the baseline verification matrix are recorded in [docs/PHASE0_AUDIT.md](docs/PHASE0_AUDIT.md). This is an audit report, not a runtime security certification.
+
 ## Privacy architecture
 
 See [Gecko privacy protection architecture](docs/GECKO_PRIVACY_ARCHITECTURE.md) for the Shields-inspired Gecko design, the separate Tor Browser mode, licensing rules, and release security gates. This is a design document; it does not mean these protections are already implemented.
