@@ -245,8 +245,23 @@ jobs:
           $extractDir = Join-Path $env:RUNNER_TEMP "Mozilla-Firefox-ESR-$version"
           if (Test-Path -LiteralPath $extractDir) { Remove-Item -LiteralPath $extractDir -Recurse -Force }
           New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
-          & "$env:WINDIR\System32\msiexec.exe" /i $msi "EXTRACT_DIR=$extractDir" /quiet /norestart
-          if ($LASTEXITCODE -ne 0) { throw "Mozilla MSI extraction failed with exit code $LASTEXITCODE" }
+          $msiLog = Join-Path $env:RUNNER_TEMP "Firefox-ESR-$version-extract.log"
+          $msiexec = Join-Path $env:WINDIR "System32\msiexec.exe"
+          $msiArguments = '/i "{0}" EXTRACT_DIR="{1}" /quiet /norestart /L*V "{2}"' -f $msi, $extractDir, $msiLog
+          $msiProcess = Start-Process -FilePath $msiexec -ArgumentList $msiArguments -Wait -PassThru -NoNewWindow
+          $msiExitCode = $msiProcess.ExitCode
+          if ($msiExitCode -ne 0) {
+            if (Test-Path -LiteralPath $msiLog) {
+              Write-Host "Mozilla MSI extraction log (last 100 lines):"
+              Get-Content -LiteralPath $msiLog -Tail 100 | Write-Host
+            } else {
+              Write-Host "Mozilla MSI extraction log was not created: $msiLog"
+            }
+            throw "Mozilla MSI extraction failed with explicit process exit code $msiExitCode. See the MSI log above."
+          }
+          if (-not (Test-Path -LiteralPath $extractDir)) {
+            throw "Mozilla MSI returned success but the extraction directory does not exist: $extractDir"
+          }
 
           $firefoxExe = Get-ChildItem -LiteralPath $extractDir -Filter "firefox.exe" -File -Recurse | Select-Object -First 1
           if (-not $firefoxExe) { throw "Extracted Mozilla package does not contain firefox.exe." }
