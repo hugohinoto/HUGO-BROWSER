@@ -7,7 +7,7 @@ Run from PowerShell:
 - .\Test-HugoTor.ps1
 - .\Stop-HugoTor.ps1
 
-The launcher creates a per-user state directory under %LOCALAPPDATA%\HUGO-BROWSER\Tor, binds SOCKS and ControlPort to IPv4 loopback only, enables cookie authentication, and waits for Tor bootstrap progress to reach 100%. If bootstrap fails, it terminates the managed process and reports failure.
+The launcher creates a per-user state directory under %LOCALAPPDATA%\HUGO-BROWSER\Tor, binds SOCKS and ControlPort to IPv4 loopback only, enables cookie authentication, and waits for both loopback listeners to open. The separate route test then sends an HTTPS request using SOCKS5 remote-DNS mode to check.torproject.org and requires IsTor=true. If that test fails, stop the process and keep the browser proxy disabled.
 
 SOCKS endpoint: 127.0.0.1:9150. A future browser integration must use SOCKS5 remote DNS semantics (socks5h) and must prevent all direct network fallback.
 
