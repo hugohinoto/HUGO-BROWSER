@@ -71,7 +71,9 @@ internal static class HugoBrowserLauncher
             psi.Arguments = "-no-remote -profile \"" + profile + "\"";
             psi.WorkingDirectory = Path.GetDirectoryName(firefoxExe);
             psi.UseShellExecute = false;
-            psi.CreateNoWindow = false;using (Process process = Process.Start(psi))
+            psi.CreateNoWindow = false;
+
+            using (Process process = Process.Start(psi))
             {
                 if (process == null)
                     throw new InvalidOperationException("Firefox プロセスを開始できませんでした。");
