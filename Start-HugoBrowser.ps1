@@ -44,7 +44,7 @@ if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notm
     throw "Firefox Authenticode verification failed. Expected a valid Mozilla Corporation signature; status=$($signature.Status); signer=$($signature.SignerCertificate.Subject)."
 }
 
-$profile = Join-Path $env:LOCALAPPDATA "HUGO-BROWSER\\GeckoProfile"
+$profile = Join-Path $env:LOCALAPPDATA "HUGO-BROWSER\GeckoProfile"
 New-Item -ItemType Directory -Force -Path $profile | Out-Null
 
 Write-Host ""
