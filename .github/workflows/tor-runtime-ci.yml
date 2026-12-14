@@ -142,6 +142,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: HUGO-BROWSER-Tor-Windows-x64
-          path: tor-runtime/
+          path: browser/windows/tor/runtime/
           if-no-files-found: error
           retention-days: 7
