@@ -1,6 +1,6 @@
 # HUGO BROWSER — deprecated Tor prototype
 
-<badge>Deprecated — not shipped</badge>
+**Deprecated — not shipped.**
 
 The scripts in this directory implement the former experimental design: stock Mozilla Firefox configured to use a locally managed Tor SOCKS listener. This is **not Tor Browser**, is not Tor Browser-equivalent, and must not be used as the project's Tor mode.
 
