@@ -69,15 +69,16 @@ The initial architecture decision was documentation-only. The subsequent Tor run
 
 ## Tor runtime migration — 2026-12-15
 
-- [x] Change `Start-HugoBrowser.ps1` to launch Standard Gecko only.
-- [x] Require a valid Mozilla Corporation Authenticode signature on `firefox.exe` before launch.
+- [x] Replace the Portable startup path with a native C# launcher that starts Standard Gecko only.
+- [x] Require Windows Authenticode trust verification and a Mozilla Corporation signer on `firefox.exe` before launch.
 - [x] Give Standard Gecko its own persistent profile under the current user's Local AppData.
 - [x] Remove the old Tor Expert Bundle artifact download and SOCKS prototype scripts from the current Portable packaging workflow.
+- [x] Remove PowerShell execution from the Portable launcher; do not bypass or change Windows execution policy.
 - [x] Mark the old stock-Firefox-over-SOCKS scripts as deprecated, isolated historical source.
 - [x] Document that Tor mode is unavailable in the current package; no direct-network fallback is presented as Tor.
 - [ ] Retire legacy Tor Expert Bundle staging workflows.
 - [ ] Implement official Tor Browser installer verification, installation/launch discovery, and fail-closed integration.
-- [ ] Run Windows PowerShell parser checks, build the Standard-only Portable artifact, and verify its contents.
+- [ ] Build the Standard-only Portable artifact and verify its contents, including a negative check for Tor/SOCKS payloads.
 - [ ] Test standard launch, invalid Mozilla signature rejection, missing Firefox rejection, and absence of Tor/SOCKS artifacts in the ZIP.
 
 The current Portable workflow is now **Standard Gecko only**. This is a packaging/launcher safety change, not a completed Tor Browser integration or a security certification. Older previously generated Portable artifacts may still contain the deprecated SOCKS prototype and should not be treated as the approved Tor mode.
