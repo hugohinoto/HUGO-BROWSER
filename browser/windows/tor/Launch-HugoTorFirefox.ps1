@@ -40,7 +40,7 @@ try{
  )
  $prefs|Set-Content -LiteralPath (Join-Path $profile "user.js") -Encoding utf8
  Write-Warning "Experimental Tor-routed Firefox profile. This does not provide Tor Browser-equivalent fingerprinting protection or an OS-level network kill switch."
- $browser=Start-Process -FilePath $firefox -ArgumentList @("-no-remote","-profile",$profile) -PassThru
+ $browser=Start-Process -FilePath $firefox -ArgumentList ('-no-remote -profile "'+$profile+'"') -PassThru
  $browser.WaitForExit()
 }finally{
  if($started){& (Join-Path $PSScriptRoot "Stop-HugoTor.ps1") -StateRoot $state}
