@@ -1,7 +1,7 @@
 [CmdletBinding()]
 param(
  [Parameter(Mandatory=$true)][string]$FirefoxExe,
- [string]$TorRoot=(Join-Path $PSScriptRoot "runtime"),
+ [string]$TorRoot=($PSScriptRoot),
  [int]$SocksPort=9150,
  [int]$ControlPort=9151
 )
