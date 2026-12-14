@@ -2,7 +2,7 @@
 
 A Windows Gecko/Firefox-based browser project with an AI-first hybrid-search direction.
 
-> Status: experimental integration prototype. The repository contains a verified Tor runtime workflow and a launcher that starts Firefox with a dedicated Tor-routed profile. It is not yet a fully branded native browser application or a Tor Browser-equivalent privacy product.
+> Status: experimental. The current launcher and Portable workflow provide **Standard Gecko mode only**. The old stock-Firefox-over-Tor-SOCKS prototype has been removed from the user-facing launch path and Portable package. **Tor mode is not yet implemented.**
 
 ## Product direction
 
@@ -10,39 +10,53 @@ A Windows Gecko/Firefox-based browser project with an AI-first hybrid-search dir
 - **Initial platform:** Windows x64.
 - **Search:** Hybrid AI search by default, with autonomous and conversational modes planned.
 - **Interface:** Dark futuristic UI with restrained cyan / electric-blue accents.
-- **Privacy:** Tor integration prototype; strict privacy hardening and leak prevention remain in progress.
+- **Privacy:** Standard Gecko runtime is independently verified. Tor mode is planned as a separate launch of the official Tor Browser, not a proxy configuration applied to Firefox.
 - **AI backend:** Separate HUGO AI service, accessed through a versioned API.
 
-## Try the Tor-integrated launcher
+## Current Windows launcher
 
-The current launcher expects this folder layout:
+The current Portable package uses this layout:
 
 ```text
 HUGO-BROWSER/
+  HUGO-BROWSER.exe
   Start-HUGO-BROWSER.cmd
   Start-HugoBrowser.ps1
-  Browser/                 # Extracted Windows Gecko/Firefox package
+  Browser/
     firefox.exe
     ...
-  Tor/                     # Extracted, signature-verified Tor runtime artifact
-    .../tor.exe
-  browser/windows/tor/     # Tor management PowerShell scripts from this repo
 ```
 
-Double-click `Start-HUGO-BROWSER.cmd`. It locates `firefox.exe`, starts the managed Tor daemon, verifies a real HTTPS request through Tor (`IsTor=true`), and only then launches Firefox with a temporary SOCKS5 remote-DNS profile. Tor is stopped when the browser process exits.
+Double-click `HUGO-BROWSER.exe` or `Start-HUGO-BROWSER.cmd` to launch **Standard Gecko mode**. The launcher:
 
-You can also specify paths explicitly:
+1. Locates the packaged Firefox executable.
+2. Requires a valid Authenticode signature from Mozilla Corporation.
+3. Uses a dedicated persistent HUGO Gecko profile under the current user's Local AppData.
+4. Starts Firefox without configuring Tor or a SOCKS proxy.
 
-```powershell
-.\Start-HugoBrowser.ps1 -BrowserRoot "D:\HUGO-BROWSER\Browser" -TorRoot "D:\HUGO-BROWSER\Tor"
-```
+If the signature check fails, the launcher stops. It does not run an unverified executable.
+
+## Tor mode status
+
+**Tor mode is unavailable in the current package.** The previous experimental design ran stock Firefox through a locally managed Tor SOCKS listener. That approach is not Tor Browser and is no longer exposed by the main launcher or included in the Portable package.
+
+The approved future design launches the separately installed, official Tor Browser as its own application and runtime. Tor Browser must retain control of its own profile, preferences, extensions, connection, bridges, and updater. HUGO must not inject settings or browser state into it.
+
+Before that mode can be enabled, the project must:
+- Verify the official Windows Tor Browser installer using its detached OpenPGP signature and an independently reviewed signing-key fingerprint.
+- Use the official installation and launch flow.
+- Test missing, tampered, stale, and failed-launch cases.
+- Prove that no direct-network or Standard Gecko fallback occurs from a Tor launch request.
+- Keep the two runtimes and their profiles completely separate.
+
+Until those gates pass, use the official Tor Browser independently when Tor browsing is needed. Do not treat old Portable artifacts as the new approved Tor mode.
 
 ## Important security limitations
 
-- This is an experimental Tor-routed Firefox wrapper, **not** the Tor Browser.
-- A successful Tor route test proves the test request used Tor; it does not prove every Gecko request is proxied.
-- An OS-level firewall kill switch and comprehensive direct-connection blocking are not implemented yet.
-- Fingerprinting resistance, browser-internal traffic, DNS, IPv6, WebRTC, crash recovery, and leak behavior still require dedicated validation.
+- Standard Gecko mode is not Tor Browser and does not provide Tor routing.
+- Mozilla's signature on Firefox does not sign the HUGO launcher or the complete ZIP.
+- The HUGO launcher and ZIP are currently unsigned unless a future release explicitly states otherwise.
+- Privacy preferences, fingerprinting resistance, browser-internal traffic, DNS, IPv6, WebRTC, crash recovery, and leak behavior still require dedicated validation.
 - Do not use this prototype as a guarantee of anonymity or for high-risk activity.
 
 ## Phase 0 audit
@@ -51,12 +65,12 @@ The current repository/source findings and the baseline verification matrix are 
 
 ## Privacy architecture
 
-See [Gecko privacy protection architecture](docs/GECKO_PRIVACY_ARCHITECTURE.md) for the Shields-inspired Gecko design, the separate Tor Browser mode, licensing rules, and release security gates. This is a design document; it does not mean these protections are already implemented.
+See [Gecko privacy protection architecture](docs/GECKO_PRIVACY_ARCHITECTURE.md) and [dual-runtime architecture](docs/DUAL_RUNTIME_ARCHITECTURE.md). These are design documents; they do not mean all proposed protections are already implemented.
 
 ## Repository layout
 
 - `docs/` — architecture, product requirements, security and development notes.
-- `browser/` — Gecko integration investigation and Tor runtime scripts.
+- `browser/` — Gecko integration investigation and deprecated Tor prototype source.
 - `ai-search/` — hybrid search contracts and orchestration design.
 - `security/` — threat model and security requirements.
 - `tests/` — test strategy and future automated tests.
