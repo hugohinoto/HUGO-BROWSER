@@ -7,7 +7,7 @@ using System.Windows.Forms;
 
 internal static class HugoBrowserLauncher
 {
-    private static readonly Guid GenericVerifyV2 =
+    private static Guid GenericVerifyV2 =
         new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");
 
     private const uint WTD_UI_NONE = 2;
