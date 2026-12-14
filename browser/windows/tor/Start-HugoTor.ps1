@@ -50,6 +50,8 @@ while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
    $c = [Net.Sockets.TcpClient]::new()
    $c.Connect([Net.IPAddress]::Loopback,$ControlPort)
    $s = $c.GetStream()
+   $s.ReadTimeout = 5000
+   $s.WriteTimeout = 5000
    $r = [IO.StreamReader]::new($s)
    $w = [IO.StreamWriter]::new($s)
    $w.NewLine = ([char]13).ToString() + ([char]10).ToString(); $w.AutoFlush = $true
