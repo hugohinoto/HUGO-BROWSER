@@ -1,5 +1,6 @@
 # HUGO BROWSER Gecko source lock
 # Official Mozilla Firefox ESR source release, verified 2026-12-15.
+# GitHub Actions reads this manifest and verifies the checked-out commit.
 repository=https://github.com/mozilla-firefox/firefox
 release=Firefox ESR 140.17.0
 tag=FIREFOX_140_17_0esr_RELEASE
