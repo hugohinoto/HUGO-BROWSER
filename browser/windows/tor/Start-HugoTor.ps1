@@ -23,6 +23,8 @@ New-Item -ItemType Directory -Force -Path $data | Out-Null
 $torrc = Join-Path $StateRoot torrc
 $pidFile = Join-Path $StateRoot tor.pid
 $log = Join-Path $StateRoot tor.log
+$stdout = Join-Path $StateRoot tor.stdout.log
+$stderr = Join-Path $StateRoot tor.stderr.log
 @"
 ClientOnly 1
 SocksPort 127.0.0.1:$SocksPort IsolateSOCKSAuth
@@ -34,7 +36,9 @@ SafeLogging 1
 Log notice file "$($log.Replace('\','/'))"
 "@ | Set-Content -LiteralPath $torrc -Encoding ascii
 $argsLine = '-f "' + $torrc + '"'
-$p = Start-Process -FilePath $tor.FullName -ArgumentList $argsLine -WorkingDirectory $tor.DirectoryName -PassThru -WindowStyle Hidden
+$verify = Start-Process -FilePath $tor.FullName -ArgumentList ($argsLine + " --verify-config") -WorkingDirectory $tor.DirectoryName -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+if ($verify.ExitCode -ne 0) { throw "Tor configuration validation failed. " + ((Get-Content $stderr -ErrorAction SilentlyContinue) -join [Environment]::NewLine) }
+$p = Start-Process -FilePath $tor.FullName -ArgumentList $argsLine -WorkingDirectory $tor.DirectoryName -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 Set-Content -LiteralPath $pidFile -Value $p.Id -Encoding ascii
 $cookieFile = Join-Path $data control_auth_cookie
 $deadline = (Get-Date).AddSeconds($BootstrapTimeoutSeconds)
@@ -64,9 +68,9 @@ while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
  $p.Refresh()
 }
 if (-not $ready) {
- $diagnostic = "Tor process exited: $($p.HasExited)"
- if (Test-Path -LiteralPath $log) {
-  $diagnostic += [Environment]::NewLine + "Tor log tail:" + [Environment]::NewLine + ((Get-Content -LiteralPath $log -Tail 40) -join [Environment]::NewLine)
+ $diagnostic = "Tor process exited: $($p.HasExited); exit code: $($p.ExitCode)"
+ foreach ($diagnosticFile in @($log,$stdout,$stderr)) {
+  if (Test-Path -LiteralPath $diagnosticFile) { $diagnostic += [Environment]::NewLine + "Log " + $diagnosticFile + ":" + [Environment]::NewLine + ((Get-Content -LiteralPath $diagnosticFile -Tail 40) -join [Environment]::NewLine) }
  }
  if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
  Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
