@@ -64,8 +64,12 @@ while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
  $p.Refresh()
 }
 if (-not $ready) {
+ $diagnostic = "Tor process exited: $($p.HasExited)"
+ if (Test-Path -LiteralPath $log) {
+  $diagnostic += [Environment]::NewLine + "Tor log tail:" + [Environment]::NewLine + ((Get-Content -LiteralPath $log -Tail 40) -join [Environment]::NewLine)
+ }
  if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
  Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue
- throw "Tor bootstrap did not reach 100 percent. Browser proxy must remain disabled."
+ throw ("Tor bootstrap did not reach 100 percent. Browser proxy must remain disabled." + [Environment]::NewLine + $diagnostic)
 }
 [pscustomobject]@{ Status="Tor bootstrapped"; ProcessId=$p.Id; SocksProxy="socks5://127.0.0.1:$SocksPort"; RemoteDnsRequired=$true; ControlPort="127.0.0.1:$ControlPort (cookie-authenticated)" } | Format-List
