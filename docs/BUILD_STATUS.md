@@ -21,3 +21,15 @@
 A real Gecko-based Windows executable must be compiled from Mozilla's large Firefox source tree using the supported Windows toolchain. The GitHub repository currently contains HUGO BROWSER project scaffolding, not the Gecko engine source or compiled Windows artifacts. A placeholder executable would not satisfy the product requirement, so it is intentionally not presented as a working browser.
 
 Official build guide: https://source.firefox.dev/docs/setup/windows_build.html
+
+## Gecko privacy work — 2026-12-15
+
+- [x] Create isolated `feature/gecko-shields-privacy` branch from the Tor integration work.
+- [x] Add the Gecko privacy architecture proposal.
+- [x] Audit current repository state and document Phase 0 findings in `docs/PHASE0_AUDIT.md`.
+- [ ] Pin an exact Firefox/Gecko source revision and record build provenance.
+- [ ] Validate proposed privacy preferences against the pinned Gecko revision.
+- [ ] Establish and execute the standard/private/Tor privacy regression matrix.
+- [ ] Implement Gecko-native ETP/HTTPS-Only controls only after the baseline is recorded.
+
+The audit changed documentation only. No browser runtime, Tor launcher, Defender/AMSI settings, or `main` branch files were changed. Documentation-only commits do not produce a browser build or prove runtime behavior.
