@@ -1,0 +1,125 @@
+name: Verify and stage Tor runtime (Windows x64)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "feature/tor-integration"
+    paths:
+      - ".github/workflows/tor-runtime-windows.yml"
+      - "docs/TOR_INTEGRATION.md"
+      - "security/TOR_MODE_REQUIREMENTS.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hugo-browser-tor-runtime-windows
+  cancel-in-progress: false
+
+jobs:
+  verify-tor-runtime:
+    name: Verify official Tor Expert Bundle
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      TOR_VERSION: "16.0.4"
+      TOR_FINGERPRINT: "EF6E286DDA85EA2A4BA7DE684E2C6E8793298290"
+    steps:
+      - name: Checkout HUGO BROWSER
+        uses: actions/checkout@v4
+
+      - name: Install GnuPG
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          choco install gnupg --yes --no-progress
+          $gpg = Get-Command gpg.exe -ErrorAction Stop
+          $gpgv = Get-Command gpgv.exe -ErrorAction Stop
+          Write-Host "GnuPG: $($gpg.Source)"
+          Write-Host "GPG verify: $($gpgv.Source)"
+
+      - name: Download and verify official Tor Expert Bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:TOR_VERSION
+          $base = "https://dist.torproject.org/torbrowser/$version"
+          $archiveName = "tor-expert-bundle-windows-x86_64-$version.tar.gz"
+          $archive = Join-Path $env:RUNNER_TEMP $archiveName
+          $signature = "$archive.asc"
+          $keyFile = Join-Path $env:RUNNER_TEMP "tor-browser-developers.asc"
+          $keyUrl = "https://openpgpkey.torproject.org/.well-known/openpgpkey/torproject.org/hu/kounek7zrdx745qydx6p59t9mqjpuhdf"
+
+          Invoke-WebRequest -Uri "$base/$archiveName" -OutFile $archive
+          Invoke-WebRequest -Uri "$base/$archiveName.asc" -OutFile $signature
+          Invoke-WebRequest -Uri $keyUrl -OutFile $keyFile
+
+          gpg --batch --import $keyFile
+          if ($LASTEXITCODE -ne 0) { throw "Could not import the official Tor signing key." }
+
+          $fingerprintLines = @(gpg --batch --with-colons --fingerprint $env:TOR_FINGERPRINT)
+          if ($LASTEXITCODE -ne 0) { throw "Could not inspect the imported Tor signing key." }
+          $fingerprints = @($fingerprintLines | Where-Object { $_ -like "fpr:*" } | ForEach-Object { ($_ -split ":")[9] })
+          if ($fingerprints -notcontains $env:TOR_FINGERPRINT) {
+            throw "Tor signing key fingerprint mismatch. Expected $env:TOR_FINGERPRINT; found $($fingerprints -join ', ')."
+          }
+
+          gpg --batch --verify $signature $archive
+          if ($LASTEXITCODE -ne 0) { throw "Tor Expert Bundle OpenPGP signature verification failed." }
+
+          $archiveHash = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash
+          "Tor Expert Bundle: **$version (Windows x64)**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Signing key fingerprint: **$env:TOR_FINGERPRINT**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "OpenPGP signature: **verified**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Archive SHA-256: **$archiveHash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Extract and smoke-test Tor
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = $env:TOR_VERSION
+          $archive = Join-Path $env:RUNNER_TEMP "tor-expert-bundle-windows-x86_64-$version.tar.gz"
+          $extract = Join-Path $env:RUNNER_TEMP "tor-expert-bundle-extracted"
+          $stage = Join-Path $env:GITHUB_WORKSPACE "tor-runtime"
+          New-Item -ItemType Directory -Force -Path $extract, $stage | Out-Null
+          tar.exe -xzf $archive -C $extract
+          if ($LASTEXITCODE -ne 0) { throw "Could not extract the verified Tor Expert Bundle." }
+
+          $tor = Get-ChildItem -Path $extract -Filter "tor.exe" -File -Recurse | Select-Object -First 1
+          if (-not $tor) { throw "Verified Tor Expert Bundle does not contain tor.exe." }
+          Get-ChildItem -Path $extract | Copy-Item -Destination $stage -Recurse -Force
+
+          Push-Location $tor.DirectoryName
+          try {
+            $versionOutput = @(& $tor.FullName --version 2>&1)
+            $torExitCode = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          if ($torExitCode -ne 0) { throw "tor.exe --version failed with exit code $torExitCode." }
+          $versionText = $versionOutput -join "`n"
+          if ($versionText -notmatch "Tor version") { throw "tor.exe did not report a recognizable Tor version: $versionText" }
+          Write-Host $versionText
+
+          @"
+          HUGO BROWSER Tor runtime staging manifest
+          Tor Expert Bundle: $version
+          Platform: Windows x86_64
+          Source: https://dist.torproject.org/torbrowser/$version/
+          Signature: verified with Tor Browser Developers key
+          Fingerprint: $env:TOR_FINGERPRINT
+          Runtime smoke test: tor.exe --version passed
+          Scope: standalone runtime staging; Gecko traffic is not yet routed through Tor.
+          "@ | Set-Content -Path (Join-Path $stage "HUGO-TOR-BUILD-INFO.txt") -Encoding utf8
+
+          "tor.exe smoke test: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Runtime staged: **$stage**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+
+      - name: Upload verified Tor runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUGO-BROWSER-Tor-Windows-x64
+          path: tor-runtime/
+          if-no-files-found: error
+          retention-days: 7
