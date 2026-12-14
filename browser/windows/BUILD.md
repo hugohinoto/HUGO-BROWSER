@@ -37,11 +37,22 @@ In the MozillaBuild shell:
 cd /c/
 mkdir -p mozilla-source
 cd /c/mozilla-source
-wget https://raw.githubusercontent.com/mozilla-firefox/firefox/refs/heads/main/python/mozboot/bin/bootstrap.py
+GECKO_SOURCE_COMMIT="6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea"
+curl -L --fail -o bootstrap.py "https://raw.githubusercontent.com/mozilla-firefox/firefox/$GECKO_SOURCE_COMMIT/python/mozboot/bin/bootstrap.py"
 python3 bootstrap.py
 ```
 
 Choose the Firefox desktop build. If you are not changing Gecko C++/Rust internals yet, choose an Artifact Mode option when offered. Follow the bootstrap prompts and allow it to install required dependencies.
+After bootstrap has cloned the source into `/c/mozilla-source/firefox`, pin the checkout to the exact Mozilla ESR commit used by this project:
+
+```bash
+cd /c/mozilla-source/firefox
+git fetch --depth 1 origin 6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea
+git checkout --detach 6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea
+test "$(git rev-parse HEAD)" = "6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea"
+```
+
+The pinned upstream release is Firefox ESR 140.17.0 (`FIREFOX_140_17_0esr_RELEASE`). The immutable commit SHA above, rather than the moving `main` branch or tag name alone, is the build source of record. The lock record is `browser/windows/gecko-source.lock`.
 
 ## 3. Build
 
