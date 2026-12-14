@@ -36,19 +36,23 @@ Planned layers:
 
 The first implementation milestone should use existing Gecko capabilities and a small, auditable configuration surface. A custom filter engine is a later milestone, not a first patch.
 
-### 2. Tor mode
+### 2. Tor mode — official Tor Browser as a separate runtime
 
-Tor mode must not be presented as a stock Firefox profile merely pointed at SOCKS.
+The approved architecture is to launch the official, signature-verified Tor Browser as a separate application. HUGO does not create a Tor mode by pointing stock Firefox at a SOCKS proxy.
 
-Tor Project explicitly recommends against using Tor with browsers other than Tor Browser because of DNS/WebRTC leaks, fingerprinting, and persistent site state:
-- https://support.torproject.org/tor-browser/security/using-tor-with-other-browsers/
-- https://support.torproject.org/tor-browser/features/fingerprinting-protections/
+Tor Browser's fingerprinting defenses, patches, browser preferences, extensions, profile handling, connection flow, and updater are part of its security boundary. HUGO must not inject extensions, user.js preferences, proxy settings, certificates, custom fingerprint settings, or content blockers into it. Do not launch its internal Firefox executable directly or embed its browser UI inside the HUGO window.
 
-Therefore the release architecture for Tor mode should use the official, signature-verified Tor Browser runtime (which is Firefox/Gecko-based), or a separately maintained Tor Browser-derived build that follows Tor Project's documented patches and release process. The initial safe milestone is to launch the official Tor Browser runtime as a separate process/profile and preserve its upstream hardening.
+The Tor mode choice in HUGO is an orchestrator/launcher only. It launches the official Tor Browser using the supported upstream Windows entry point, leaves all browser and Tor lifecycle management to Tor Browser, and clearly explains that Tor Browser opens as a separate application. This visual separation is intentional.
 
-Do not inject Brave-inspired blockers, extra extensions, custom fingerprint randomization, or arbitrary Gecko preferences into Tor Browser mode. Tor Browser's own protections and update process take precedence. Any future Tor Browser-derived changes require a dedicated security and licensing review.
+Provision Tor Browser from official Tor Project distribution endpoints. Verify the Windows package's detached OpenPGP signature (.asc) using the Tor Browser Developers signing key with an independently pinned and reviewed full fingerprint. Pin the stable release version and key fingerprint through reviewed release metadata. HTTPS, a filename, or an untrusted checksum alone is not a substitute for signature verification.
 
-The existing Launch-HugoTorFirefox.ps1 stock-Firefox-over-SOCKS path remains experimental and must not be marketed as anonymous or equivalent to Tor Browser. Do not silently fall back to it when Tor Browser is unavailable.
+The first release milestone should use the official installer and a separately installed Tor Browser. Do not repackage or redistribute upstream internal files until current licensing and distribution terms have been reviewed. Keep Tor Browser's own updater independent from HUGO updates.
+
+If the package signature, version, installation, or launch check fails, stop and show an error. Never fall back to direct networking, standard Gecko, or the experimental SOCKS prototype. Do not transfer browsing state, URLs, page contents, credentials, or history between modes. HUGO AI must not observe Tor Browser tabs or page content.
+
+The existing `Launch-HugoTorFirefox.ps1` stock-Firefox-over-SOCKS path is deprecated for user-facing Tor mode. It must not be included in or reachable from the release launcher. Retain it only as clearly marked historical/experimental code until safely removed in a reviewed change.
+
+See [DUAL_RUNTIME_ARCHITECTURE.md](DUAL_RUNTIME_ARCHITECTURE.md) for the approved design and migration gates.
 
 ## Privacy controls and user safety
 
