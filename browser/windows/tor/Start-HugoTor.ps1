@@ -30,7 +30,7 @@ $argsLine='-f "'+$torrc+'"'
 $verify=Start-Process -FilePath $tor.FullName -ArgumentList ($argsLine+" --verify-config") -WorkingDirectory $tor.DirectoryName -Wait -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 if($verify.ExitCode -ne 0){throw "Tor configuration validation failed. "+((Get-Content $stderr -ErrorAction SilentlyContinue)-join [Environment]::NewLine)}
 $p=Start-Process -FilePath $tor.FullName -ArgumentList $argsLine -WorkingDirectory $tor.DirectoryName -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-Set-Content -LiteralPath $pidFile -Value $p.Id -Encoding ascii
+@{ ProcessId = $p.Id; ExecutablePath = $tor.FullName } | ConvertTo-Json | Set-Content -LiteralPath $pidFile -Encoding utf8
 $deadline=(Get-Date).AddSeconds($ListenerTimeoutSeconds);$ready=$false
 while((Get-Date)-lt $deadline){$p.Refresh();if($p.HasExited){break};if((Test-Listening $SocksPort)-and(Test-Listening $ControlPort)){$ready=$true;break};Start-Sleep -Milliseconds 500}
 if(-not $ready){$p.Refresh();$diagnostic="Tor listener startup failed; process exited: $($p.HasExited); exit code: $($p.ExitCode)";foreach($file in @($stdout,$stderr)){if(Test-Path -LiteralPath $file){$diagnostic+=[Environment]::NewLine+((Get-Content -LiteralPath $file -Tail 30)-join [Environment]::NewLine)}};if(-not $p.HasExited){Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue};Remove-Item -LiteralPath $pidFile -Force -ErrorAction SilentlyContinue;throw $diagnostic}
