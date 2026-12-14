@@ -87,7 +87,7 @@ jobs:
           $archive = Join-Path $env:RUNNER_TEMP "verified\tor-expert-bundle-windows-x86_64-$env:TOR_VERSION.tar.gz"
           if (-not (Test-Path -LiteralPath $archive)) { throw "Verified Tor archive was not downloaded." }
           $extract = Join-Path $env:RUNNER_TEMP "tor-expert-bundle"
-          $stage = Join-Path $env:GITHUB_WORKSPACE "tor-runtime"
+          $stage = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor/runtime"
           New-Item -ItemType Directory -Force -Path $extract, $stage | Out-Null
           tar.exe -xzf $archive -C $extract
           if ($LASTEXITCODE -ne 0) { throw "Could not extract the signature-verified Tor bundle." }
@@ -108,6 +108,17 @@ jobs:
           if ($versionText -notmatch "Tor version") { throw "Unexpected Tor version output: $versionText" }
           Write-Host $versionText
 
+          $startScript = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor/Start-HugoTor.ps1"
+          $testScript = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor/Test-HugoTor.ps1"
+          $stopScript = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor/Stop-HugoTor.ps1"
+          try {
+            & $startScript -TorRoot $stage -StateRoot (Join-Path $env:RUNNER_TEMP "hugo-tor-state") -BootstrapTimeoutSeconds 240
+            & $testScript
+            "Managed Tor bootstrap and SOCKS5 smoke tests: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          } finally {
+            & $stopScript -StateRoot (Join-Path $env:RUNNER_TEMP "hugo-tor-state")
+          }
+
           @"
           HUGO BROWSER Tor runtime staging manifest
           Tor Expert Bundle: $env:TOR_VERSION
@@ -116,10 +127,12 @@ jobs:
           OpenPGP signature: verified in the preceding Ubuntu job
           Signing key fingerprint: $env:TOR_FINGERPRINT
           Runtime smoke test: tor.exe --version passed
-          Scope: staged runtime only; Gecko traffic is not yet routed through Tor.
+          Bootstrap test: passed
+          SOCKS5 loopback test: passed
+          Scope: managed Tor daemon prototype; Gecko traffic is not yet routed through Tor.
           "@ | Set-Content -Path (Join-Path $stage "HUGO-TOR-BUILD-INFO.txt") -Encoding utf8
 
-          "Windows x64 Tor executable smoke test: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Windows x64 Tor executable, bootstrap, and SOCKS5 smoke tests: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
       - name: Upload staged Tor runtime
         uses: actions/upload-artifact@v4
