@@ -116,8 +116,9 @@ jobs:
             rm -rf /c/mozilla-source/firefox
             if python3 bootstrap.py --application-choice browser_artifact_mode --no-interactive --no-system-changes; then
               exit 0
+            else
+              status=$?
             fi
-            status=$?
             echo "Bootstrap attempt $attempt failed (exit $status)."
             if [ "$attempt" -lt 3 ]; then
               sleep 20
