@@ -65,3 +65,19 @@ The Mozilla signature check covers the Firefox runtime only. The HUGO launcher i
 - [ ] Validate the official Tor Browser runtime remains unmodified, including preferences, extensions, profile, connection flow, and updater.
 
 The architecture decision does not change runtime code. The current Portable artifact still contains the experimental SOCKS-routed Firefox launcher and is not the new approved Tor mode. Do not use it as a Tor Browser replacement. All changes remain on `feature/gecko-shields-privacy`; `main` is untouched.
+
+
+## Tor runtime migration — 2026-12-15
+
+- [x] Change `Start-HugoBrowser.ps1` to launch Standard Gecko only.
+- [x] Require a valid Mozilla Corporation Authenticode signature on `firefox.exe` before launch.
+- [x] Give Standard Gecko its own persistent profile under the current user's Local AppData.
+- [x] Remove the old Tor Expert Bundle artifact download and SOCKS prototype scripts from the current Portable packaging workflow.
+- [x] Mark the old stock-Firefox-over-SOCKS scripts as deprecated, isolated historical source.
+- [x] Document that Tor mode is unavailable in the current package; no direct-network fallback is presented as Tor.
+- [ ] Retire legacy Tor Expert Bundle staging workflows.
+- [ ] Implement official Tor Browser installer verification, installation/launch discovery, and fail-closed integration.
+- [ ] Run Windows PowerShell parser checks, build the Standard-only Portable artifact, and verify its contents.
+- [ ] Test standard launch, invalid Mozilla signature rejection, missing Firefox rejection, and absence of Tor/SOCKS artifacts in the ZIP.
+
+The current Portable workflow is now **Standard Gecko only**. This is a packaging/launcher safety change, not a completed Tor Browser integration or a security certification. Older previously generated Portable artifacts may still contain the deprecated SOCKS prototype and should not be treated as the approved Tor mode.
