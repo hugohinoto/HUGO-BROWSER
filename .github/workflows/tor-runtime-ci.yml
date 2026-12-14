@@ -116,9 +116,9 @@ jobs:
           $testScript = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor/Test-HugoTor.ps1"
           $stopScript = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor/Stop-HugoTor.ps1"
           try {
-            & $startScript -TorRoot $stage -StateRoot (Join-Path $env:RUNNER_TEMP "hugo-tor-state") -BootstrapTimeoutSeconds 240
+            & $startScript -TorRoot $stage -StateRoot (Join-Path $env:RUNNER_TEMP "hugo-tor-state") -ListenerTimeoutSeconds 30
             & $testScript
-            "Managed Tor bootstrap and SOCKS5 smoke tests: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+            "Managed Tor startup and end-to-end SOCKS5h route tests: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           } finally {
             & $stopScript -StateRoot (Join-Path $env:RUNNER_TEMP "hugo-tor-state")
           }
@@ -131,12 +131,12 @@ jobs:
           OpenPGP signature: verified in the preceding Ubuntu job
           Signing key fingerprint: $env:TOR_FINGERPRINT
           Runtime smoke test: tor.exe --version passed
-          Bootstrap test: passed
+          SOCKS5h HTTPS route test: passed
           SOCKS5 loopback test: passed
           Scope: managed Tor daemon prototype; Gecko traffic is not yet routed through Tor.
           "@ | Set-Content -Path (Join-Path $stage "HUGO-TOR-BUILD-INFO.txt") -Encoding utf8
 
-          "Windows x64 Tor executable, bootstrap, and SOCKS5 smoke tests: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Windows x64 Tor executable, listener, and end-to-end SOCKS5h route tests: **passed**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
 
       - name: Upload staged Tor runtime
         uses: actions/upload-artifact@v4
