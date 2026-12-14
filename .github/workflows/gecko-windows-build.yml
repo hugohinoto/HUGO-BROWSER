@@ -17,7 +17,6 @@ on:
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: hugo-browser-gecko-windows-build
@@ -283,22 +282,13 @@ jobs:
           "Firefox product version: **$productVersion**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "OFFICIAL_FIREFOX_DIR=$extractDir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Download verified Tor runtime artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: HUGO-BROWSER-Tor-Windows-x64
-          path: ${{ runner.temp }}\\hugo-tor-artifact
-          run-id: 49220463979
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Assemble portable HUGO BROWSER package
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $packageRoot = Join-Path $env:RUNNER_TEMP "HUGO-BROWSER-Windows-x64"
           $browserDir = Join-Path $packageRoot "Browser"
-          $torDir = Join-Path $packageRoot "Tor"
-          New-Item -ItemType Directory -Force -Path $browserDir, $torDir | Out-Null
+          New-Item -ItemType Directory -Force -Path $browserDir | Out-Null
 
           if (-not $env:OFFICIAL_FIREFOX_DIR -or -not (Test-Path -LiteralPath $env:OFFICIAL_FIREFOX_DIR)) {
             throw "Verified official Mozilla Firefox runtime is missing; refusing to assemble Portable."
@@ -310,12 +300,6 @@ jobs:
           if ($finalSignature.Status -ne "Valid" -or $finalSignature.SignerCertificate.Subject -notmatch "CN=Mozilla Corporation") {
             throw "Packaged firefox.exe failed final Mozilla Authenticode verification; refusing to assemble Portable."
           }
-          $torArtifact = Join-Path $env:RUNNER_TEMP "hugo-tor-artifact"
-          if (-not (Test-Path -LiteralPath $torArtifact)) { throw "Downloaded Tor runtime directory was not found." }
-          $torFiles = Get-ChildItem -LiteralPath $torArtifact -Force
-          if (-not $torFiles) { throw "Downloaded Tor runtime artifact is empty." }
-          Copy-Item -Path (Join-Path $torArtifact "*") -Destination $torDir -Recurse -Force
-
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HUGO-BROWSER.cmd") -Destination $packageRoot
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HugoBrowser.ps1") -Destination $packageRoot
 
@@ -330,17 +314,8 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $launcherExe)) {
             throw "Failed to compile HUGO-BROWSER.exe (exit $LASTEXITCODE)."
           }
-          $torScripts = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor"
-          $scriptDest = Join-Path $packageRoot "browser/windows/tor"
-          New-Item -ItemType Directory -Force -Path $scriptDest | Out-Null
-          Copy-Item -Path (Join-Path $torScripts "*.ps1") -Destination $scriptDest -Force
-          Copy-Item -LiteralPath (Join-Path $torScripts "README.md") -Destination $scriptDest -Force
-
-          $torExe = Get-ChildItem -LiteralPath $torDir -Filter "tor.exe" -File -Recurse | Select-Object -First 1
-          if (-not $torExe) { throw "Packaged Tor runtime is missing tor.exe." }
-
           @"
-          HUGO BROWSER — Windows x64 experimental package
+          HUGO BROWSER — Windows x64 Standard Gecko package
 
           Firefox runtime: Mozilla Firefox ESR 153.9.0, verified against Mozilla's
           published SHA-256 manifest and Authenticode signatures.
@@ -348,15 +323,16 @@ jobs:
           HUGO-BROWSER.exe is a locally compiled, unsigned launcher. The ZIP itself
           is not Authenticode-signed. Do not treat either as publisher-verified.
 
-          Start with HUGO-BROWSER.exe (double-click). No manual PowerShell step is needed.
+          Start with HUGO-BROWSER.exe (double-click) for Standard Gecko mode.
+          The launcher re-checks the Mozilla Authenticode signature before launch.
 
           Browser executable: $($firefoxExe.FullName.Replace($packageRoot, '.'))
-          Tor executable: $($torExe.FullName.Replace($packageRoot, '.'))
 
-          This package contains a Mozilla Firefox/Gecko build with an experimental
-          Tor-routed launcher. It is not Tor Browser and does not yet include an
-          OS firewall kill switch or comprehensive Gecko traffic leak protection.
-          Do not treat it as an anonymity guarantee.
+          Tor mode is not included or enabled in this package. The deprecated
+          stock-Firefox-over-SOCKS prototype is not copied into the release.
+          Use the official Tor Browser independently until HUGO's separate-runtime
+          integration passes its signature, launch, and fail-closed validation gates.
+          This package does not claim anonymity or comprehensive leak prevention.
           "@ | Set-Content -LiteralPath (Join-Path $packageRoot "README-FIRST.txt") -Encoding utf8
 
           $out = Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Windows-x64-Portable.zip"
@@ -365,7 +341,7 @@ jobs:
           "Portable package ZIP SHA-256: **$hash**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "Firefox EXE: **included; Mozilla Authenticode signature re-verified after copy**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "HUGO launcher EXE: **locally compiled and unsigned; do not treat as Authenticode-verified**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
-          "Tor EXE: **included**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Tor mode: **not included; legacy SOCKS prototype excluded**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           Get-Item $out | Format-List Name,Length,FullName
 
       - name: Upload portable HUGO BROWSER package
