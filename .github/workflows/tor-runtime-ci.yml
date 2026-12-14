@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hugo-browser-tor-runtime-ci
+  group: hugo-browser-tor-runtime-ci-v2
   cancel-in-progress: false
 
 env:
