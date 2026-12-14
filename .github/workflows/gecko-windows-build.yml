@@ -6,8 +6,10 @@ on:
     branches:
       - "prototype/gecko-windows-build"
       - "feature/tor-integration"
+      - "feature/gecko-shields-privacy"
     paths:
       - ".github/workflows/gecko-windows-build.yml"
+      - "browser/windows/gecko-source.lock"
       - "Start-HugoBrowser.ps1"
       - "Start-HUGO-BROWSER.cmd"
       - "HugoBrowserLauncher.cs"
@@ -104,7 +106,8 @@ jobs:
           #!/bin/bash
           set -euo pipefail
           cd /c/mozilla-source
-          curl -L --fail --retry 5 --retry-all-errors --retry-delay 5 -o bootstrap.py https://raw.githubusercontent.com/mozilla-firefox/firefox/main/python/mozboot/bin/bootstrap.py
+          GECKO_SOURCE_COMMIT="6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea"
+          curl -L --fail --retry 5 --retry-all-errors --retry-delay 5 -o bootstrap.py "https://raw.githubusercontent.com/mozilla-firefox/firefox/$GECKO_SOURCE_COMMIT/python/mozboot/bin/bootstrap.py"
 
           # Large Firefox clones can be interrupted on hosted runners. Prefer HTTP/1.1
           # and retry the complete bootstrap after removing an incomplete checkout.
@@ -137,6 +140,24 @@ jobs:
             throw "Insufficient safety margin before Gecko build; need at least 25 GiB, found $freeGiB GiB."
           }
 
+      - name: Pin and verify official Firefox ESR source revision
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expected = "6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea"
+          $source = "C:\mozilla-source\firefox"
+          if (-not (Test-Path -LiteralPath (Join-Path $source ".git"))) { throw "Firefox source checkout was not found at $source." }
+          $origin = (& git -C $source remote get-url origin).Trim()
+          if ($origin -notmatch "github.com[:/]mozilla-firefox/firefox(\.git)?$") { throw "Unexpected Firefox source origin: $origin" }
+          & git -C $source fetch --depth 1 origin $expected
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch pinned Gecko commit $expected." }
+          & git -C $source checkout --detach $expected
+          if ($LASTEXITCODE -ne 0) { throw "Could not checkout pinned Gecko commit $expected." }
+          $actual = (& git -C $source rev-parse HEAD).Trim()
+          if ($actual -ne $expected) { throw "Gecko pin mismatch: expected $expected, got $actual" }
+          "Firefox ESR source tag: FIREFOX_140_17_0esr_RELEASE" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Firefox source commit: $actual" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Source repository: https://github.com/mozilla-firefox/firefox" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
       - name: Build and package Gecko
         shell: pwsh
         run: |
