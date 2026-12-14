@@ -50,3 +50,18 @@ The audit changed documentation only. No browser runtime, Tor launcher, Defender
 - [ ] Obtain and configure a trusted code-signing certificate before claiming the HUGO launcher or complete HUGO BROWSER package is signed.
 
 The Mozilla signature check covers the Firefox runtime only. The HUGO launcher is still locally compiled and unsigned; Tor runtime provenance/signature checks are separate. The Portable ZIP itself is not Authenticode-signed.
+
+
+## Approved dual-runtime architecture — 2026-12-15
+
+- [x] Decide on two separate modes: standard Mozilla Gecko and official Tor Browser.
+- [x] Add `docs/DUAL_RUNTIME_ARCHITECTURE.md` defining separate runtimes, security boundaries, provisioning, verification, UI, migration, and release gates.
+- [ ] Audit and remove the experimental stock-Firefox-over-SOCKS launcher from all user-facing paths and release artifacts.
+- [ ] Pin and independently verify the Tor Browser Developers OpenPGP signing-key fingerprint and target stable release metadata.
+- [ ] Confirm current official Windows installer behavior, installation layout, supported launch entry point, and licensing/distribution terms.
+- [ ] Implement signature-verified Tor Browser provisioning using the official installation flow and explicit user consent.
+- [ ] Add separate-mode UI and verify no cross-mode profile/state sharing.
+- [ ] Test fail-closed behavior: missing, invalid, or unlaunchable Tor Browser must never fall back to direct networking or stock Firefox-over-SOCKS.
+- [ ] Validate the official Tor Browser runtime remains unmodified, including preferences, extensions, profile, connection flow, and updater.
+
+The architecture decision does not change runtime code. The current Portable artifact still contains the experimental SOCKS-routed Firefox launcher and is not the new approved Tor mode. Do not use it as a Tor Browser replacement. All changes remain on `feature/gecko-shields-privacy`; `main` is untouched.
