@@ -101,12 +101,18 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
+          $lockPath = Join-Path $env:GITHUB_WORKSPACE "browser/windows/gecko-source.lock"
+          $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-StringData
+          $sourceCommit = $lock["commit"]
+          if ($sourceCommit -notmatch "^[0-9a-f]{40}$") { throw "Invalid Gecko commit in gecko-source.lock." }
+          $env:GECKO_SOURCE_COMMIT = $sourceCommit
+          "GECKO_SOURCE_COMMIT=$sourceCommit" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           New-Item -ItemType Directory -Force -Path "C:\mozilla-source" | Out-Null
           @'
           #!/bin/bash
           set -euo pipefail
           cd /c/mozilla-source
-          GECKO_SOURCE_COMMIT="6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea"
+          : "${GECKO_SOURCE_COMMIT:?Gecko source commit was not loaded from gecko-source.lock}"
           curl -L --fail --retry 5 --retry-all-errors --retry-delay 5 -o bootstrap.py "https://raw.githubusercontent.com/mozilla-firefox/firefox/$GECKO_SOURCE_COMMIT/python/mozboot/bin/bootstrap.py"
 
           # Large Firefox clones can be interrupted on hosted runners. Prefer HTTP/1.1
@@ -144,7 +150,11 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $expected = "6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea"
+          $lockPath = Join-Path $env:GITHUB_WORKSPACE "browser/windows/gecko-source.lock"
+          $lock = Get-Content -LiteralPath $lockPath -Raw | ConvertFrom-StringData
+          $expected = $lock["commit"]
+          $releaseTag = $lock["tag"]
+          if ($expected -notmatch "^[0-9a-f]{40}$") { throw "Invalid Gecko commit in gecko-source.lock." }
           $source = "C:\mozilla-source\firefox"
           if (-not (Test-Path -LiteralPath (Join-Path $source ".git"))) { throw "Firefox source checkout was not found at $source." }
           $origin = (& git -C $source remote get-url origin).Trim()
@@ -155,7 +165,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Could not checkout pinned Gecko commit $expected." }
           $actual = (& git -C $source rev-parse HEAD).Trim()
           if ($actual -ne $expected) { throw "Gecko pin mismatch: expected $expected, got $actual" }
-          "Firefox ESR source tag: FIREFOX_140_17_0esr_RELEASE" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          "Firefox ESR source tag: $releaseTag" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "Firefox source commit: $actual" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
           "Source repository: https://github.com/mozilla-firefox/firefox" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
       - name: Build and package Gecko
