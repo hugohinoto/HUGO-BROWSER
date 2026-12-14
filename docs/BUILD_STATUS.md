@@ -27,7 +27,8 @@ Official build guide: https://source.firefox.dev/docs/setup/windows_build.html
 - [x] Create isolated `feature/gecko-shields-privacy` branch from the Tor integration work.
 - [x] Add the Gecko privacy architecture proposal.
 - [x] Audit current repository state and document Phase 0 findings in `docs/PHASE0_AUDIT.md`.
-- [ ] Pin an exact Firefox/Gecko source revision and record build provenance.
+- [x] Pin Firefox ESR 140.17.0 source revision: `6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea` (`FIREFOX_140_17_0esr_RELEASE`), recorded in `browser/windows/gecko-source.lock`.
+- [ ] Complete a successful build from the pinned source and archive provenance/artifact hashes.
 - [ ] Validate proposed privacy preferences against the pinned Gecko revision.
 - [ ] Establish and execute the standard/private/Tor privacy regression matrix.
 - [ ] Implement Gecko-native ETP/HTTPS-Only controls only after the baseline is recorded.
