@@ -54,9 +54,10 @@ while ((Get-Date) -lt $deadline -and -not $p.HasExited) {
    $auth = $r.ReadLine()
    if ($auth -notmatch "^250") { throw "Control authentication failed." }
    $w.WriteLine("GETINFO status/bootstrap-phase")
-   $line1 = $r.ReadLine(); $line2 = $r.ReadLine(); $line3 = $r.ReadLine()
+   $line1 = $r.ReadLine()
+   $line2 = $r.ReadLine()
    $c.Dispose()
-   if (($line1 + $line2 + $line3) -match "PROGRESS=100") { $ready = $true; break }
+   if (($line1 + $line2) -match "PROGRESS=100") { $ready = $true; break }
   } catch { Start-Sleep -Seconds 2 }
  }
  Start-Sleep -Seconds 2
