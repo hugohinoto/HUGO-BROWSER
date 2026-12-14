@@ -18,16 +18,14 @@ Do not infer that these protections are active in every HUGO mode merely because
 
 ### Finding 1 — no pinned Gecko source revision
 
-The Windows build workflow bootstraps the Firefox source from the moving `mozilla-firefox/firefox` `main` branch and does not record a fixed commit SHA in the repository's build manifest.
+The initial workflow used the moving `mozilla-firefox/firefox` `main` branch. This has now been corrected on this branch: the source lock records Firefox ESR 140.17.0, tag `FIREFOX_140_17_0esr_RELEASE`, and immutable commit `6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea`. The workflow downloads the bootstrap script from that same commit, checks out the exact commit, and fails if `git rev-parse HEAD` differs.
 
-Impact:
-- Builds may use different Gecko revisions on different days.
-- A successful CI build is not sufficient to reproduce or audit a release later.
+Remaining provenance work:
+- Record the complete build configuration, toolchain versions, and resulting artifact hash for each successful build.
+- Review and deliberately update the source pin when Mozilla publishes the next supported ESR security release.
+- Keep the release tag as human-readable context; the commit SHA is the actual source identity.
 
-Required action:
-- Pin an exact upstream Firefox commit or official release source archive.
-- Record the source URL, commit/release identifier, build configuration, toolchain, and resulting artifact hash.
-- Review the source pin deliberately when updating Gecko.
+The source pin has been recorded, but a successful reproducible build has not yet been demonstrated.
 
 ### Finding 2 — no normal-mode privacy configuration or UI
 
@@ -98,7 +96,7 @@ Tests must use controlled endpoints and must not collect real users' browsing hi
 
 ## Phase 0 exit criteria
 
-- [ ] Select and pin the exact Gecko source revision.
+- [x] Select and pin the exact Gecko source revision (Firefox ESR 140.17.0; commit `6fed6a98fa2b24fe2dcb9bd3e7f13569ce24aeea`).
 - [ ] Record the Gecko build configuration and provenance.
 - [ ] Validate each proposed preference against that revision's source/docs.
 - [ ] Establish a clean standard profile, private profile, and separate Tor Browser profile boundary.
