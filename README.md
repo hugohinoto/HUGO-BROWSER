@@ -1,30 +1,58 @@
 # HUGO BROWSER
 
-A Gecko-based desktop browser with AI-first hybrid search.
+A Windows Gecko/Firefox-based browser project with an AI-first hybrid-search direction.
 
-> Status: early planning / architecture scaffold. This repository does not yet contain a working browser engine or a production-ready AI search service.
+> Status: experimental integration prototype. The repository contains a verified Tor runtime workflow and a launcher that starts Firefox with a dedicated Tor-routed profile. It is not yet a fully branded native browser application or a Tor Browser-equivalent privacy product.
 
 ## Product direction
 
-- **Browser engine:** Mozilla Gecko / Firefox codebase (desktop integration path to be validated).
-- **Initial platform:** Windows 11.
-- **Search experience:** Hybrid AI search, combining autonomous web research with conversational follow-up.
+- **Engine:** Mozilla Gecko / Firefox desktop.
+- **Initial platform:** Windows x64.
+- **Search:** Hybrid AI search by default, with autonomous and conversational modes planned.
 - **Interface:** Dark futuristic UI with restrained cyan / electric-blue accents.
+- **Privacy:** Tor integration prototype; strict privacy hardening and leak prevention remain in progress.
 - **AI backend:** Separate HUGO AI service, accessed through a versioned API.
-- **Security:** Explicit trust boundaries, secure transport, minimal data retention, and no secrets committed to Git.
+
+## Try the Tor-integrated launcher
+
+The current launcher expects this folder layout:
+
+```text
+HUGO-BROWSER/
+  Start-HUGO-BROWSER.cmd
+  Start-HugoBrowser.ps1
+  Browser/                 # Extracted Windows Gecko/Firefox package
+    firefox.exe
+    ...
+  Tor/                     # Extracted, signature-verified Tor runtime artifact
+    .../tor.exe
+  browser/windows/tor/     # Tor management PowerShell scripts from this repo
+```
+
+Double-click `Start-HUGO-BROWSER.cmd`. It locates `firefox.exe`, starts the managed Tor daemon, verifies a real HTTPS request through Tor (`IsTor=true`), and only then launches Firefox with a temporary SOCKS5 remote-DNS profile. Tor is stopped when the browser process exits.
+
+You can also specify paths explicitly:
+
+```powershell
+.\Start-HugoBrowser.ps1 -BrowserRoot "D:\HUGO-BROWSER\Browser" -TorRoot "D:\HUGO-BROWSER\Tor"
+```
+
+## Important security limitations
+
+- This is an experimental Tor-routed Firefox wrapper, **not** the Tor Browser.
+- A successful Tor route test proves the test request used Tor; it does not prove every Gecko request is proxied.
+- An OS-level firewall kill switch and comprehensive direct-connection blocking are not implemented yet.
+- Fingerprinting resistance, browser-internal traffic, DNS, IPv6, WebRTC, crash recovery, and leak behavior still require dedicated validation.
+- Do not use this prototype as a guarantee of anonymity or for high-risk activity.
 
 ## Repository layout
 
 - `docs/` — architecture, product requirements, security and development notes.
-- `browser/` — Gecko integration investigation and desktop application work.
+- `browser/` — Gecko integration investigation and Tor runtime scripts.
 - `ai-search/` — hybrid search contracts and orchestration design.
 - `security/` — threat model and security requirements.
 - `tests/` — test strategy and future automated tests.
 
-## Development status
-
-This is an architecture scaffold, not a functioning browser. Gecko integration, AI provider integration, browsing/search UI, and security controls must be implemented and tested before release.
-
 ## Licensing
 
-Do not assume this entire project can be licensed under Apache-2.0 without reviewing Mozilla source licensing and any bundled dependencies. Mozilla Firefox source contains files under multiple licenses, including MPL-2.0. Keep notices and comply with each component's applicable license.
+Do not assume the entire project can be licensed under Apache-2.0 without reviewing Mozilla source licensing and bundled dependencies. Firefox source contains files under multiple licenses, including MPL-2.0. Preserve all upstream notices and comply with each component's applicable license.

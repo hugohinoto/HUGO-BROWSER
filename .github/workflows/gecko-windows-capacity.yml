@@ -1,0 +1,85 @@
+name: Gecko Windows build capacity check
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "prototype/gecko-windows-build"
+    paths:
+      - ".github/workflows/gecko-windows-capacity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  capacity:
+    name: Reclaim unrelated runner tools and verify disk
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Measure initial runner resources
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $os = Get-CimInstance Win32_OperatingSystem
+          $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+          Write-Host "RAM GiB: $([math]::Round($os.TotalVisibleMemorySize / 1MB, 2))"
+          Write-Host "CPU: $($cpu.Name) / cores=$($cpu.NumberOfCores) / logical=$($cpu.NumberOfLogicalProcessors)"
+          $d = Get-PSDrive C
+          Write-Host "Initial free GiB: $([math]::Round($d.Free / 1GB, 2))"
+
+      - name: Remove unrelated Android and database tooling
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # This runs only inside a disposable GitHub-hosted VM.
+          # Preserve Visual Studio/MSVC, Windows SDKs, .NET, LLVM, Rust,
+          # Python, Git, and MozillaBuild dependencies.
+          # Service Fabric is intentionally excluded because its DLLs may
+          # be locked by runner services.
+          $targets = @(
+            "C:\Android",
+            "C:\Program Files (x86)\Android",
+            "C:\Program Files\Azure Cosmos DB Emulator",
+            "C:\Program Files\MongoDB",
+            "C:\Program Files\PostgreSQL",
+            "C:\Program Files\MySQL",
+            "C:\Program Files\Unity Hub",
+            "C:\Program Files\Microsoft SQL Server",
+            "C:\Users\runneradmin\AppData\Local\AzureFunctionsTools"
+          )
+          $failed = @()
+          foreach ($target in $targets) {
+            if (-not (Test-Path -LiteralPath $target)) {
+              Write-Host "Not present: $target"
+              continue
+            }
+            Write-Host "Removing unrelated disposable-runner component: $target"
+            try {
+              Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction Stop
+              Write-Host "Removed: $target"
+            } catch {
+              # Some hosted-runner components have files locked by services.
+              # A single locked directory must not abort all remaining cleanup.
+              Write-Warning "Could not fully remove '$target': $($_.Exception.Message)"
+              $failed += $target
+            }
+          }
+          if ($failed.Count -gt 0) {
+            Write-Host "Cleanup completed with skipped/locked paths:"
+            $failed | ForEach-Object { Write-Host " - $_" }
+            "Some optional cleanup paths were locked and skipped: $($failed -join ', ')" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          }
+
+      - name: Verify Mozilla minimum disk prerequisite
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $d = Get-PSDrive C
+          $freeGiB = [math]::Round($d.Free / 1GB, 2)
+          Write-Host "Free GiB after cleanup: $freeGiB"
+          "Free disk after cleanup: **$freeGiB GiB**" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append
+          if ($freeGiB -lt 40) {
+            throw "Less than Mozilla's documented 40 GiB free disk prerequisite; do not start Gecko build."
+          }
+          Write-Host "Disk prerequisite met. This workflow only validates capacity; it does not compile Gecko."
