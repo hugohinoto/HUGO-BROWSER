@@ -23,7 +23,7 @@ SocksPort 127.0.0.1:$SocksPort IsolateSOCKSAuth
 ControlPort 127.0.0.1:$ControlPort
 CookieAuthentication 1
 DataDirectory "$($data.Replace('\','/'))"
-PidFile "$($pidFile.Replace('\','/'))"
+PidFile "$($torPidFile.Replace('\','/'))"
 SafeLogging 1
 Log notice stdout
 "@|Set-Content -LiteralPath $torrc -Encoding ascii
