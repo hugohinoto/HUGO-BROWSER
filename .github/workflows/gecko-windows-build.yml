@@ -10,6 +10,7 @@ on:
       - ".github/workflows/gecko-windows-build.yml"
       - "Start-HugoBrowser.ps1"
       - "Start-HUGO-BROWSER.cmd"
+      - "HugoBrowserLauncher.cs"
       - "browser/windows/tor/**"
 
 permissions:
@@ -212,6 +213,18 @@ jobs:
 
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HUGO-BROWSER.cmd") -Destination $packageRoot
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HugoBrowser.ps1") -Destination $packageRoot
+
+          # Build a small native Windows EXE that starts the managed Tor/Firefox launcher.
+          $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (-not (Test-Path -LiteralPath $csc)) {
+            $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework\v4.0.30319\csc.exe"
+          }
+          if (-not (Test-Path -LiteralPath $csc)) { throw "C# compiler (csc.exe) was not found." }
+          $launcherExe = Join-Path $packageRoot "HUGO-BROWSER.exe"
+          & $csc /nologo /target:winexe /optimize+ /reference:System.Windows.Forms.dll "/out:$launcherExe" (Join-Path $env:GITHUB_WORKSPACE "HugoBrowserLauncher.cs")
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $launcherExe)) {
+            throw "Failed to compile HUGO-BROWSER.exe (exit $LASTEXITCODE)."
+          }
           $torScripts = Join-Path $env:GITHUB_WORKSPACE "browser/windows/tor"
           $scriptDest = Join-Path $packageRoot "browser/windows/tor"
           New-Item -ItemType Directory -Force -Path $scriptDest | Out-Null
@@ -226,7 +239,7 @@ jobs:
           @"
           HUGO BROWSER — Windows x64 experimental package
 
-          Start with Start-HUGO-BROWSER.cmd.
+          Start with HUGO-BROWSER.exe (double-click). No manual PowerShell step is needed.
 
           Browser executable: $($firefoxExe.FullName.Replace($packageRoot, '.'))
           Tor executable: $($torExe.FullName.Replace($packageRoot, '.'))
