@@ -21,20 +21,20 @@ The current Portable package uses this layout:
 HUGO-BROWSER/
   HUGO-BROWSER.exe
   Start-HUGO-BROWSER.cmd
-  Start-HugoBrowser.ps1
   Browser/
     firefox.exe
     ...
 ```
 
-Double-click `HUGO-BROWSER.exe` or `Start-HUGO-BROWSER.cmd` to launch **Standard Gecko mode**. The launcher:
+Double-click `HUGO-BROWSER.exe` or `Start-HUGO-BROWSER.cmd` to launch **Standard Gecko mode**. The native launcher:
 
-1. Locates the packaged Firefox executable.
-2. Requires a valid Authenticode signature from Mozilla Corporation.
-3. Uses a dedicated persistent HUGO Gecko profile under the current user's Local AppData.
-4. Starts Firefox without configuring Tor or a SOCKS proxy.
+1. Locates exactly one packaged Firefox executable.
+2. Validates its Authenticode signature with Windows trust verification.
+3. Requires the signing certificate subject to identify Mozilla Corporation.
+4. Uses a dedicated persistent HUGO Gecko profile under the current user's Local AppData.
+5. Starts Firefox without configuring Tor or a SOCKS proxy.
 
-If the signature check fails, the launcher stops. It does not run an unverified executable.
+If the signature check fails, the launcher stops. It does not run an unverified executable. The Portable launcher does not invoke PowerShell or change the machine's execution policy.
 
 ## Tor mode status
 
