@@ -39,3 +39,9 @@ A desktop Gecko-based product is a substantial engineering effort. Evaluate the 
 ## Deployment separation
 
 The browser client and HUGO AI backend are separate projects and deployment units. Do not modify SecureChat resources or reuse its production bindings without a separate review.
+
+## Tor integration
+
+Tor mode will be based on the Tor Project's maintained Tor Browser source and build pipeline, not a stock Firefox build with only a SOCKS proxy configured. Tor mode must use a dedicated profile and fail closed when Tor is unavailable. DNS, WebRTC, alternate transports, fingerprinting, and AI-request routing are release-blocking test areas. See [TOR_INTEGRATION.md](TOR_INTEGRATION.md) and [TOR_ACCEPTANCE.md](../tests/TOR_ACCEPTANCE.md).
+
+The current successful Gecko package is a baseline smoke test only; it is not yet a Tor-integrated or anonymity-hardened HUGO BROWSER release.
