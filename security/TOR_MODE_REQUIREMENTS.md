@@ -29,6 +29,6 @@ Tor mode is a distinct network and browser-profile boundary. These are release-b
 
 ## Verification
 
-The first CI stage verifies the official Tor Expert Bundle signature against the Tor Browser Developers key fingerprint and checks that the Windows x64 `tor.exe` starts and reports its version.
+CI verifies the official Tor Expert Bundle signature against the Tor Browser Developers key fingerprint, starts the Windows x64 Tor process, checks SOCKS5 negotiation, and sends an HTTPS request through SOCKS5 remote DNS. The Tor Project check endpoint must report `IsTor=true`.
 
-This does not verify end-to-end Gecko traffic routing. That requires separate integration tests for proxy enforcement, DNS, WebRTC, IPv4/IPv6, captive portals, process failure, and direct-connection blocking.
+The Firefox wrapper applies a dedicated temporary profile with SOCKS5h preferences, but this is not equivalent to complete Tor Browser integration. End-to-end verification still must cover every Gecko request class, DNS, WebRTC, IPv4/IPv6, captive portals, process failure, and direct-connection blocking with an OS-level kill switch.
