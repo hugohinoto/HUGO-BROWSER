@@ -1,6 +1,6 @@
 # HUGO BROWSER dual-runtime architecture
 
-Status: approved architecture; design only. Runtime migration and release packaging are not implemented by this document.
+Status: approved architecture. The current launcher and Portable build have been changed to Standard Gecko only; the separate official Tor Browser runtime is still not implemented.
 
 ## Decision
 
@@ -73,11 +73,16 @@ The standard Gecko runtime and Tor Browser must have independent version trackin
 - [x] Approve two separate modes: standard Gecko and official Tor Browser.
 - [x] Keep all work on `feature/gecko-shields-privacy`.
 - [x] Define Tor Browser as an external, upstream-managed runtime.
-- [ ] Inventory current portable packaging, old Tor artifact workflow, launcher scripts, and any references to SOCKS port 9150/9151.
-- [ ] Identify exact official Tor Browser Windows stable installer and current verification procedure for the release being targeted.
+- [x] Remove the old SOCKS-routed Firefox launcher from the user-facing launch path and current Portable package. Historical prototype scripts remain isolated under `browser/windows/tor/` and are not shipped.
+- [x] Remove the old Tor Expert Bundle artifact dependency from the current Gecko Portable workflow; the package now contains Standard Gecko only.
+- [ ] Retire or clearly isolate legacy Tor Expert Bundle staging workflows so they cannot be mistaken for the official Tor Browser runtime.
+- [x] Confirm the official Windows installation flow and detached OpenPGP signature procedure from current Tor Project documentation.
+- [ ] Pin the exact stable installer version and signing-key fingerprint in reviewed release metadata for the implementation release.
 - [ ] Review upstream licensing and whether any redistribution is permitted; default to user-installed upstream runtime until proven otherwise.
 
 ### D1 — safe Tor Browser provisioning
+
+Current status: **not implemented**. The old Expert Bundle is not Tor Browser and is not included in the current Portable package. The current launcher exposes Standard Gecko mode only; users who need Tor should use the independently installed official Tor Browser until this phase passes.
 
 - [ ] Implement detached OpenPGP verification using a pinned, independently reviewed Tor Browser Developers fingerprint.
 - [ ] Add version and signature verification tests, including tampered installer, wrong key, missing signature, and stale release.
@@ -86,6 +91,8 @@ The standard Gecko runtime and Tor Browser must have independent version trackin
 - [ ] Confirm upstream Tor Browser profile, preferences, extensions, and updater are untouched.
 
 ### D2 — mode separation and UX
+
+The current Portable build no longer exposes the old SOCKS prototype. It is deliberately Standard Gecko only until the official Tor Browser launch path is implemented and validated.
 
 - [ ] Add a mode chooser and Tor Browser launch/status surface.
 - [ ] Remove the old SOCKS-routed Firefox flow from the user-facing launcher and release package.
