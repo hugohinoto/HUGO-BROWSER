@@ -1,11 +1,26 @@
 [CmdletBinding()]
 param(
-    [string]$BrowserRoot = (Join-Path $PSScriptRoot "Browser"),
-    [string]$TorRoot = (Join-Path $PSScriptRoot "Tor"),
+    [string]$BrowserRoot,
+    [string]$TorRoot,
     [string]$FirefoxExe
 )
+
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
+
+# Resolve paths after PowerShell has entered script execution. Automatic
+# variables such as $PSScriptRoot can be empty while parameter defaults
+# are being evaluated by some launch paths.
+$scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+if ([string]::IsNullOrWhiteSpace($scriptRoot)) {
+    throw "Unable to determine the HUGO-BROWSER package directory. Run this script from its extracted folder."
+}
+if ([string]::IsNullOrWhiteSpace($BrowserRoot)) {
+    $BrowserRoot = Join-Path $scriptRoot "Browser"
+}
+if ([string]::IsNullOrWhiteSpace($TorRoot)) {
+    $TorRoot = Join-Path $scriptRoot "Tor"
+}
 
 function Find-Firefox([string]$Root) {
     if (-not (Test-Path -LiteralPath $Root -PathType Container)) {
@@ -36,7 +51,7 @@ if (-not (Test-Path -LiteralPath $FirefoxExe -PathType Leaf)) {
     throw "Firefox executable not found: $FirefoxExe"
 }
 
-$torScripts = Join-Path $PSScriptRoot "browser\windows\tor"
+$torScripts = Join-Path $scriptRoot "browser\\windows\\tor"
 $torLauncher = Join-Path $torScripts "Launch-HugoTorFirefox.ps1"
 if (-not (Test-Path -LiteralPath $torLauncher -PathType Leaf)) {
     throw "HUGO Tor launcher scripts are missing: $torScripts"
