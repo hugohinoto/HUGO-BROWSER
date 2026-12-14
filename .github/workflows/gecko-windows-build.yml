@@ -179,9 +179,10 @@ jobs:
 
           Expand-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "HUGO-BROWSER-Gecko-Windows-x64.zip") -DestinationPath $browserDir -Force
           $torArtifact = Join-Path $env:RUNNER_TEMP "hugo-tor-artifact"
-          $torZip = Get-ChildItem -LiteralPath $torArtifact -Filter "*.zip" -File -Recurse | Select-Object -First 1
-          if (-not $torZip) { throw "Downloaded Tor runtime artifact ZIP was not found." }
-          Expand-Archive -LiteralPath $torZip.FullName -DestinationPath $torDir -Force
+          if (-not (Test-Path -LiteralPath $torArtifact)) { throw "Downloaded Tor runtime directory was not found." }
+          $torFiles = Get-ChildItem -LiteralPath $torArtifact -Force
+          if (-not $torFiles) { throw "Downloaded Tor runtime artifact is empty." }
+          Copy-Item -Path (Join-Path $torArtifact "*") -Destination $torDir -Recurse -Force
 
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HUGO-BROWSER.cmd") -Destination $packageRoot
           Copy-Item -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "Start-HugoBrowser.ps1") -Destination $packageRoot
