@@ -31,10 +31,20 @@ Use the Tor Project's Tor Browser source/build system as the security baseline a
 6. Verify provenance, hashes, signatures where applicable, expected versions, and required files before packaging. A locally compiled unsigned HUGO launcher must not be described as publisher-signed.
 7. Do not silently fetch and execute installers or runtime binaries on the user's machine.
 
+## Mode-specific network behavior
+
+Fail-closed behavior applies **only while Tor mode is selected**.
+
+- **Tor mode:** Never fall back to direct networking or Standard Gecko if Tor startup, bootstrap, integrity, or runtime checks fail. Block Tor-mode browser traffic until the Tor runtime is healthy; on failure, keep Tor-mode traffic blocked and show a clear error.
+- **Standard Gecko mode:** Continue to use ordinary direct internet connectivity as before. A Tor outage, Tor bootstrap failure, or Tor runtime integrity failure must not block, proxy, or otherwise affect Standard Gecko networking.
+- **Mode selection:** The user explicitly chooses Standard Gecko or Tor mode. Never switch modes automatically in either direction.
+- **Isolation:** Apply Tor-mode network blocking only to the Tor-mode process/runtime and its traffic. Do not install a machine-wide firewall rule, system proxy, DNS override, or network kill switch that can affect Standard Gecko or other applications.
+- **No cross-mode fallback:** A Tor-mode failure must never open a direct connection. A Standard Gecko session must never be silently routed through Tor.
+
 ## Security gates
 
 - Never expose a Tor mode that is only stock Gecko + SOCKS.
-- Never fall back to direct networking or Standard Gecko if Tor startup, bootstrap, integrity, or runtime checks fail.
+- Keep Defender, AMSI, SmartScreen, firewall, certificate validation, and other OS security controls enabled.
 - Tor mode must not report connected until the upstream Tor Browser reports a successfully bootstrapped connection through a supported, non-invasive status mechanism. If no safe status mechanism exists, show "launched; connection status is managed by Tor Browser" rather than guessing.
 - Preserve Tor Browser's upstream update and security behavior. HUGO updates must not downgrade or overwrite its runtime.
 - Keep Defender, AMSI, SmartScreen, firewall, certificate validation, and other OS security controls enabled.
