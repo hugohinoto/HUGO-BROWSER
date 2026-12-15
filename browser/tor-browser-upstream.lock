@@ -1,4 +1,5 @@
 # Upstream Tor Browser source baseline. Update only through a reviewed release change.
+# Windows x64 builds are performed by tor-browser-windows-x64-build.yml.
 product=Tor Browser
 channel=stable
 tor_browser_version=16.0.4
