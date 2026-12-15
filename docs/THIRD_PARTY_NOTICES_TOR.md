@@ -1,13 +1,14 @@
-# Third-party notices — bundled Tor Browser (development package)
+# Third-party notices — Tor Browser source integration
 
-This development package stages the unmodified official Tor Browser for Windows x64.
+HUGO BROWSER has selected the upstream Tor Browser source tree and its official build system as the basis for a future Tor-mode build. This repository does not currently redistribute a Tor Browser binary as part of the integrated HUGO application.
 
-- Product: Tor Browser 16.0.4
-- Upstream package: https://dist.torproject.org/torbrowser/16.0.4/tor-browser-windows-x86_64-portable-16.0.4.exe
-- Detached signature: https://dist.torproject.org/torbrowser/16.0.4/tor-browser-windows-x86_64-portable-16.0.4.exe.asc
-- Signing-key fingerprint: EF6E286DDA85EA2A4BA7DE684E2C6E8793298290
-- Distribution guidance: https://support.torproject.org/about-tor/using-and-sharing/distributing/
+Upstream projects:
+- Tor Browser: https://gitlab.torproject.org/tpo/applications/tor-browser
+- Tor Browser Build: https://gitlab.torproject.org/tpo/applications/tor-browser-build
+- Current pinned source/build baseline: see [browser/tor-browser-upstream.lock](../browser/tor-browser-upstream.lock)
 
-Tor Project states that Tor software may be redistributed subject to its LICENSE. Tor Browser also contains Firefox ESR (Mozilla Public License) and NoScript (GNU General Public License), among other components. Tor Project recommends including corresponding source code with redistributed bundles.
+Tor Browser includes multiple third-party components, including Firefox ESR and NoScript, and each component has its own applicable license and source-distribution requirements. Preserve upstream license files, copyright notices, patches, build metadata, and corresponding source when producing or distributing a derivative build.
 
-This artifact is for development/testing only. Do not publish it as a production release until exact notices and corresponding source code for all bundled components are made available, and Tor Project trademark requirements are reviewed. The upstream Tor Browser payload is not modified by HUGO BROWSER. HUGO only launches the official Start Tor Browser.exe entry point. HUGO BROWSER is not a Tor Project product and does not guarantee perfect anonymity.
+This notice is not a complete license inventory and does not grant permission to use Tor Project trademarks. Before publishing a HUGO-branded derivative, generate an exact component/license manifest from the selected upstream source/build revision, publish the corresponding source and build instructions, and review Tor Project trademark and redistribution requirements.
+
+HUGO BROWSER is not an official Tor Project product and does not guarantee perfect anonymity.
