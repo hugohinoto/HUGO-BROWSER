@@ -56,7 +56,7 @@ jobs:
           cd "$RUNNER_TEMP/tor-browser-build"
           git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
           git checkout --detach "$TAG"
-          git sparse-checkout set Makefile README rbm.conf projects/firefox/config projects/tor/config projects/browser/config
+          git sparse-checkout set --no-cone /Makefile /README /rbm.conf /projects/firefox/config /projects/tor/config /projects/browser/config
           echo "TOR_BUILD_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "TOR_BUILD_TAG=$(git describe --tags --exact-match HEAD)" >> "$GITHUB_ENV"
 
