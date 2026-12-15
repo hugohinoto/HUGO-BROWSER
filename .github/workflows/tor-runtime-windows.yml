@@ -97,7 +97,9 @@ jobs:
           $ErrorActionPreference = "Stop"
           $root = Join-Path $env:RUNNER_TEMP "HUGO-BROWSER-Tor-Windows-x64"
           New-Item -ItemType Directory -Force -Path $root | Out-Null
-          Copy-Item -Path (Join-Path $env:TOR_STAGED_ROOT "*") -Destination (Join-Path $root "TorBrowser") -Recurse -Force
+          $torDest = Join-Path $root "TorBrowser"
+          New-Item -ItemType Directory -Force -Path $torDest | Out-Null
+          Copy-Item -Path (Join-Path $env:TOR_STAGED_ROOT "*") -Destination $torDest -Recurse -Force
           $csc = Join-Path $env:WINDIR "Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           if (-not (Test-Path $csc)) { throw "C# compiler was not found." }
           $exe = Join-Path $root "HUGO-BROWSER.exe"
