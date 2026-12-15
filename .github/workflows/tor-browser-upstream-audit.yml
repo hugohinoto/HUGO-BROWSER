@@ -2,6 +2,12 @@ name: Audit Tor Browser upstream source baseline
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/self-contained-tor-runtime
+    paths:
+      - 'browser/tor-browser-upstream.lock'
+      - '.github/workflows/tor-browser-upstream-audit.yml'
 
 permissions:
   contents: read
