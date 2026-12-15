@@ -1,0 +1,14 @@
+# Upstream Tor Browser source baseline. Update only through a reviewed release change.
+product=Tor Browser
+channel=stable
+tor_browser_version=16.0.4
+tor_browser_build_tag=tbb-16.0.4-build1
+tor_browser_source=https://gitlab.torproject.org/tpo/applications/tor-browser.git
+tor_browser_build_source=https://gitlab.torproject.org/tpo/applications/tor-browser-build.git
+tor_browser_build_ref=maint-16.0
+firefox_esr=153.9.0
+tor=0.4.9.18
+noscript=13.6.40.1984
+platform=windows-x86_64
+source_policy=upstream-source-and-patches
+binary_policy=official-upstream-build-system
