@@ -1,0 +1,114 @@
+name: Build Tor Browser upstream Windows x64 baseline
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/self-contained-tor-runtime
+    paths:
+      - 'browser/tor-browser-upstream.lock'
+      - '.github/workflows/tor-browser-windows-x64-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hugo-tor-browser-windows-x64-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build upstream Tor Browser for Windows x64
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      RBM_NUM_PROCS: 2
+    steps:
+      - name: Checkout HUGO integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/self-contained-tor-runtime
+
+      - name: Read and validate upstream pins
+        id: pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          value() { sed -n "s/^$1=//p" browser/tor-browser-upstream.lock | head -n1; }
+          VERSION="$(value tor_browser_version)"
+          TAG="$(value tor_browser_build_tag)"
+          BUILD_REF="$(value tor_browser_build_ref)"
+          PLATFORM="$(value platform)"
+          test "$VERSION" = "16.0.4"
+          test -n "$TAG" && test "$TAG" = "$BUILD_REF"
+          test "$PLATFORM" = "windows-x86_64"
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Reclaim unused hosted-runner disk space
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc \
+            /usr/local/share/powershell /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h /
+
+      - name: Install upstream build host dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            git make curl runc uidmap zstd zip jq \
+            libyaml-libyaml-perl libtemplate-perl libcapture-tiny-perl \
+            libpath-tiny-perl libfile-copy-recursive-perl
+          df -h /
+
+      - name: Checkout official Tor Browser Build release
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "${{ steps.pins.outputs.tag }}" \
+            --recurse-submodules \
+            https://gitlab.torproject.org/tpo/applications/tor-browser-build.git \
+            "$RUNNER_TEMP/tor-browser-build"
+          cd "$RUNNER_TEMP/tor-browser-build"
+          git submodule update --init --recursive
+          test "$(git describe --tags --exact-match HEAD)" = "${{ steps.pins.outputs.tag }}"
+          echo "TOR_BUILD_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Build official upstream Windows x64 release baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tor-browser-build"
+          make torbrowser-release-windows-x86_64
+
+      - name: Verify Windows installer was produced
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/tor-browser-build/torbrowser/release/unsigned"
+          test -d "$OUT"
+          find "$OUT" -type f -iname '*.exe' -print | tee "$RUNNER_TEMP/windows-installers.txt"
+          test -s "$RUNNER_TEMP/windows-installers.txt"
+          {
+            echo "## Upstream Tor Browser Windows x64 build"
+            echo ""
+            echo "- Version: ${{ steps.pins.outputs.version }}"
+            echo "- Build tag: ${{ steps.pins.outputs.tag }}"
+            echo "- Build commit: $TOR_BUILD_COMMIT"
+            echo "- Target: Windows x64"
+            echo "- Output: unsigned upstream baseline; not yet HUGO-branded or runtime-certified."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Windows x64 build output
+        uses: actions/upload-artifact@v4
+        with:
+          name: tor-browser-${{ steps.pins.outputs.version }}-windows-x64-upstream-baseline-unsigned
+          path: ${{ runner.temp }}/tor-browser-build/torbrowser/release/unsigned/
+          if-no-files-found: error
+          retention-days: 14
