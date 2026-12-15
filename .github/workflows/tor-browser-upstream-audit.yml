@@ -1,0 +1,106 @@
+name: Audit Tor Browser upstream source baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hugo-tor-upstream-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Verify pinned upstream release metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout HUGO integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/self-contained-tor-runtime
+
+      - name: Read reviewed upstream pins
+        id: pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          value() { sed -n "s/^$1=//p" browser/tor-browser-upstream.lock | head -n1; }
+          VERSION="$(value tor_browser_version)"
+          TAG="$(value tor_browser_build_tag)"
+          BUILD_REF="$(value tor_browser_build_ref)"
+          FIREFOX="$(value firefox_esr)"
+          TOR="$(value tor)"
+          NOSCRIPT="$(value noscript)"
+          PLATFORM="$(value platform)"
+          test -n "$VERSION" && test -n "$TAG" && test -n "$BUILD_REF"
+          test "$TAG" = "$BUILD_REF"
+          test "$PLATFORM" = "windows-x86_64"
+          {
+            echo "version=$VERSION"
+            echo "tag=$TAG"
+            echo "firefox=$FIREFOX"
+            echo "tor=$TOR"
+            echo "noscript=$NOSCRIPT"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Fetch pinned official Tor Browser Build release
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.pins.outputs.tag }}"
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://gitlab.torproject.org/tpo/applications/tor-browser-build.git \
+            "$RUNNER_TEMP/tor-browser-build"
+          cd "$RUNNER_TEMP/tor-browser-build"
+          git fetch --depth 1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          git checkout --detach "$TAG"
+          git sparse-checkout set Makefile README rbm.conf projects/firefox/config projects/tor/config projects/browser/config
+          echo "TOR_BUILD_COMMIT=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "TOR_BUILD_TAG=$(git describe --tags --exact-match HEAD)" >> "$GITHUB_ENV"
+
+      - name: Check release and Windows x64 target metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/tor-browser-build"
+          VERSION="${{ steps.pins.outputs.version }}"
+          FIREFOX="${{ steps.pins.outputs.firefox }}"
+          TOR="${{ steps.pins.outputs.tor }}"
+          NOSCRIPT="${{ steps.pins.outputs.noscript }}"
+          grep -F "torbrowser_version: '$VERSION'" rbm.conf
+          grep -F "firefox_platform_version: '$FIREFOX'" projects/firefox/config
+          grep -F "version: $TOR" projects/tor/config
+          grep -F "noscript-$NOSCRIPT.xpi" projects/browser/config
+          grep -F "torbrowser-windows-x86_64:" rbm.conf
+          {
+            echo "## Tor Browser upstream source audit"
+            echo ""
+            echo "- Tor Browser: $VERSION"
+            echo "- Tor Browser Build tag: $TOR_BUILD_TAG"
+            echo "- Tor Browser Build commit: $TOR_BUILD_COMMIT"
+            echo "- Firefox ESR: $FIREFOX"
+            echo "- Tor: $TOR"
+            echo "- NoScript: $NOSCRIPT"
+            echo "- Target: Windows x64"
+            echo ""
+            echo "This job validates upstream release metadata only. It does not build or certify a HUGO Tor browser."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Preserve audit metadata
+        shell: bash
+        run: |
+          {
+            echo "Tor Browser Build tag: $TOR_BUILD_TAG"
+            echo "Tor Browser Build commit: $TOR_BUILD_COMMIT"
+            echo "HUGO source pin file:"
+            cat browser/tor-browser-upstream.lock
+          } > tor-browser-upstream-audit.txt
+
+      - name: Upload audit record
+        uses: actions/upload-artifact@v4
+        with:
+          name: tor-browser-upstream-audit
+          path: tor-browser-upstream-audit.txt
+          retention-days: 30
